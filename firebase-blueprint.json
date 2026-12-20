@@ -1,0 +1,99 @@
+{
+  "entities": {
+    "CompanyProfile": {
+      "title": "CompanyProfile",
+      "description": "Company header details, signature labels, active selection, display toggles, and Google Drive auto backup preferences scoped per user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "companyName": { "type": "string", "description": "Displayed company name (max 120 chars)." },
+        "companyAddr": { "type": "string", "description": "Displayed company address (max 240 chars)." },
+        "authSign": { "type": "string", "description": "Authorized signature text (max 100 chars)." },
+        "workerSignLabel": { "type": "string", "description": "Label under worker signature (max 60 chars)." },
+        "authSignLabel": { "type": "string", "description": "Label under authorized signature (max 60 chars)." },
+        "selectedWorkerId": { "type": "string", "description": "Currently selected worker document ID." },
+        "selectedMonth": { "type": "string", "description": "Selected month in YYYY-MM format." },
+        "sectionHidden": { "type": "boolean", "description": "Whether worker info & summary sections are hidden." },
+        "calcHidden": { "type": "boolean", "description": "Whether calculation summary card is hidden." },
+        "driveAutoBackup": { "type": "boolean", "description": "Whether automatic Google Drive backup is enabled." },
+        "driveLastBackupAt": { "type": "string", "description": "Optional timestamp string of last successful Drive backup." },
+        "driveFileId": { "type": "string", "description": "Optional Google Drive file ID for the backup JSON file." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "companyName",
+        "companyAddr",
+        "authSign",
+        "workerSignLabel",
+        "authSignLabel",
+        "selectedWorkerId",
+        "selectedMonth",
+        "sectionHidden",
+        "calcHidden",
+        "driveAutoBackup",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Worker": {
+      "title": "Worker",
+      "description": "Worker profile entry belonging to an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "name": { "type": "string", "description": "Worker full name (max 120 chars)." },
+        "card": { "type": "string", "description": "Worker ID / card number (max 60 chars)." },
+        "address": { "type": "string", "description": "Worker address (max 240 chars)." },
+        "sortOrder": { "type": "integer", "description": "Display ordering index." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "card", "address", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Monthly attendance card for a single worker and YYYY-MM month.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "workerId": { "type": "string", "description": "Associated worker document ID." },
+        "month": { "type": "string", "description": "Month key in YYYY-MM format." },
+        "rate": { "type": "number", "description": "Daily wage rate in INR." },
+        "otRate": { "type": "number", "description": "Custom overtime hourly rate in INR." },
+        "useCustomOtRate": { "type": "boolean", "description": "Whether custom OT rate is active instead of rate / 8." },
+        "workerSign": { "type": "string", "description": "Worker signature text for the month." },
+        "days": { "type": "object", "description": "Map keyed by day number (1..31) containing status (st), overtime hours (at), advance/upad (upad), and daily sign (sign)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "workerId",
+        "month",
+        "rate",
+        "otRate",
+        "useCustomOtRate",
+        "workerSign",
+        "days",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/CompanyProfile" },
+      "description": "Single company profile document stored at docId 'company'."
+    },
+    "/users/{userId}/workers/{workerId}": {
+      "schema": { "$ref": "#/entities/Worker" },
+      "description": "List of workers managed by the authenticated user."
+    },
+    "/users/{userId}/records/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Monthly attendance sheets keyed by workerId_YYYY-MM."
+    }
+  }
+}

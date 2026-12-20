@@ -1,0 +1,6 @@
+{
+  "name": "Attendance Card",
+  "description": "Worker attendance card, salary sheet, Google Sign-In cloud sync, and Google Drive auto backup app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

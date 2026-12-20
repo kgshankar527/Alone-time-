@@ -1,0 +1,162 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidMonth(month) {
+      return month is string && month.matches('^\\d{4}-\\d{2}$');
+    }
+
+    function isValidCompanyProfile(data, userId) {
+      return data.userId == userId &&
+             data.companyName is string && data.companyName.size() <= 120 &&
+             data.companyAddr is string && data.companyAddr.size() <= 240 &&
+             data.authSign is string && data.authSign.size() <= 100 &&
+             data.workerSignLabel is string && data.workerSignLabel.size() <= 60 &&
+             data.authSignLabel is string && data.authSignLabel.size() <= 60 &&
+             data.selectedWorkerId is string && data.selectedWorkerId.size() <= 128 &&
+             isValidMonth(data.selectedMonth) &&
+             data.sectionHidden is bool &&
+             data.calcHidden is bool &&
+             data.driveAutoBackup is bool &&
+             (!('driveLastBackupAt' in data) || (data.driveLastBackupAt is string && data.driveLastBackupAt.size() <= 64)) &&
+             (!('driveFileId' in data) || (data.driveFileId is string && data.driveFileId.size() <= 128)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWorker(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() <= 120 &&
+             data.card is string && data.card.size() <= 60 &&
+             data.address is string && data.address.size() <= 240 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAttendanceRecord(data, userId) {
+      return data.userId == userId &&
+             data.workerId is string && isValidId(data.workerId) &&
+             isValidMonth(data.month) &&
+             data.rate is number && data.rate >= 0 && data.rate <= 1000000 &&
+             data.otRate is number && data.otRate >= 0 && data.otRate <= 1000000 &&
+             data.useCustomOtRate is bool &&
+             data.workerSign is string && data.workerSign.size() <= 100 &&
+             data.days is map && data.days.size() <= 31 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/profile/{docId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && docId == 'company';
+      allow create: if isOwner(userId) &&
+                       docId == 'company' &&
+                       incoming().keys().hasAll([
+                         'userId', 'companyName', 'companyAddr', 'authSign',
+                         'workerSignLabel', 'authSignLabel', 'selectedWorkerId',
+                         'selectedMonth', 'sectionHidden', 'calcHidden',
+                         'driveAutoBackup', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'companyName', 'companyAddr', 'authSign',
+                         'workerSignLabel', 'authSignLabel', 'selectedWorkerId',
+                         'selectedMonth', 'sectionHidden', 'calcHidden',
+                         'driveAutoBackup', 'driveLastBackupAt', 'driveFileId',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCompanyProfile(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       docId == 'company' &&
+                       isValidCompanyProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'companyName', 'companyAddr', 'authSign',
+                         'workerSignLabel', 'authSignLabel', 'selectedWorkerId',
+                         'selectedMonth', 'sectionHidden', 'calcHidden',
+                         'driveAutoBackup', 'driveLastBackupAt', 'driveFileId',
+                         'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && docId == 'company';
+    }
+
+    match /users/{userId}/workers/{workerId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(workerId);
+      allow create: if isOwner(userId) &&
+                       isValidId(workerId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'card', 'address', 'sortOrder',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'card', 'address', 'sortOrder',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidWorker(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(workerId) &&
+                       isValidWorker(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'card', 'address', 'sortOrder', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(workerId);
+    }
+
+    match /users/{userId}/records/{recordId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(recordId);
+      allow create: if isOwner(userId) &&
+                       isValidId(recordId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'workerId', 'month', 'rate', 'otRate',
+                         'useCustomOtRate', 'workerSign', 'days',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'workerId', 'month', 'rate', 'otRate',
+                         'useCustomOtRate', 'workerSign', 'days',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidAttendanceRecord(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(recordId) &&
+                       isValidAttendanceRecord(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().workerId == existing().workerId &&
+                       incoming().month == existing().month &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'rate', 'otRate', 'useCustomOtRate', 'workerSign', 'days', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(recordId);
+    }
+  }
+}
