@@ -25,8 +25,10 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Gradle
+      - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
 
       - name: Accept Android SDK licenses
         run: |
@@ -38,11 +40,24 @@ jobs:
         run: |
           if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
             base64 -d debug.keystore.base64 > debug.keystore
+            echo "Restored debug.keystore from debug.keystore.base64"
+          elif [ ! -f debug.keystore ]; then
+            echo "::warning::debug.keystore.base64 not found; generating a temporary debug keystore. Google Sign-In requires the Firebase-registered SHA-1."
+            keytool -genkeypair -v -keystore debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
           fi
-          chmod +x gradlew
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon
+        run: |
+          if [ -f ./gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            chmod +x gradlew
+            ./gradlew :app:assembleDebug --no-daemon
+          else
+            echo "gradlew not found in repo; building with setup-gradle 9.3.1"
+            gradle :app:assembleDebug --no-daemon
+          fi
 
       - name: Rename APK for easy download
         run: cp app/build/outputs/apk/debug/app-debug.apk Attendance-Card.apk
