@@ -24,11 +24,8 @@ import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -192,7 +189,17 @@ fun AuthScreen(
                     Spacer(modifier = Modifier.height(12.dp))
                 }
 
-                Button(
+                RaisedPillButton(
+                    icon = Icons.Default.CloudDone,
+                    label = stringResource(R.string.sign_in_google_cta),
+                    bgColor = ActionDriveBlue,
+                    visualHeight = 42.dp,
+                    fontSize = 13.5.sp,
+                    iconSize = 18.dp,
+                    cornerRadius = 10.dp,
+                    enabled = !isLoading,
+                    isLoading = isLoading || checkingAuto,
+                    loadingText = if (checkingAuto) "जाँच रहे हैं…" else "लॉगिन हो रहा है…",
                     onClick = {
                         errorMessage = null
                         isLoading = true
@@ -213,43 +220,10 @@ fun AuthScreen(
                             }
                         )
                     },
-                    enabled = !isLoading,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ActionDriveBlue,
-                        contentColor = Color.White
-                    ),
-                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
                         .testTag("google_sign_in_button")
-                ) {
-                    if (isLoading || checkingAuto) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            color = Color.White,
-                            strokeWidth = 2.5.dp
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = if (checkingAuto) "जाँच रहे हैं…" else "लॉगिन हो रहा है…",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.CloudDone,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = stringResource(R.string.sign_in_google_cta),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
+                )
 
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(

@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -45,14 +44,10 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -67,7 +62,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -184,18 +178,14 @@ fun SideDrawerContent(
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold
             )
-            Surface(
-                color = Color(0xFF3B82F6),
-                shape = RoundedCornerShape(6.dp)
-            ) {
-                IconButton(onClick = onClose) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.cd_close_menu),
-                        tint = Color.White
-                    )
-                }
-            }
+            RaisedIconBoxButton(
+                icon = Icons.Default.Close,
+                contentDescription = stringResource(R.string.cd_close_menu),
+                bgColor = Color(0xFF3B82F6),
+                visualSize = 32.dp,
+                iconSize = 18.dp,
+                onClick = onClose
+            )
         }
         HorizontalDivider(thickness = 1.5.dp, color = BrandRose)
 
@@ -252,21 +242,21 @@ fun SideDrawerContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                DrawerSmallActionBtn(
+                RaisedStackedActionButton(
                     icon = Icons.Default.PersonAdd,
                     label = stringResource(R.string.btn_add),
                     bgColor = ActionAddGreen,
                     onClick = onAddWorker,
                     modifier = Modifier.weight(1f).testTag("drawer_add_worker")
                 )
-                DrawerSmallActionBtn(
+                RaisedStackedActionButton(
                     icon = Icons.Default.Edit,
                     label = stringResource(R.string.btn_edit),
                     bgColor = ActionEditBlue,
                     onClick = onEditWorker,
                     modifier = Modifier.weight(1f).testTag("drawer_edit_worker")
                 )
-                DrawerSmallActionBtn(
+                RaisedStackedActionButton(
                     icon = Icons.Default.Delete,
                     label = stringResource(R.string.btn_delete),
                     bgColor = ActionDeleteRed,
@@ -287,18 +277,32 @@ fun SideDrawerContent(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    IconButton(onClick = { onShiftMonth(-1) }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous month")
-                    }
+                    RaisedIconBoxButton(
+                        icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        contentDescription = "Previous month",
+                        bgColor = Color(0xFFE2E8F0),
+                        iconTint = SlateNavy,
+                        borderColor = Color(0xFFCBD5E1),
+                        visualSize = 30.dp,
+                        iconSize = 18.dp,
+                        onClick = { onShiftMonth(-1) }
+                    )
                     Text(
                         text = AttendanceCalculations.formatMonthLabel(state.selectedMonth, full = true),
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = SlateNavy
                     )
-                    IconButton(onClick = { onShiftMonth(1) }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next month")
-                    }
+                    RaisedIconBoxButton(
+                        icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = "Next month",
+                        bgColor = Color(0xFFE2E8F0),
+                        iconTint = SlateNavy,
+                        borderColor = Color(0xFFCBD5E1),
+                        visualSize = 30.dp,
+                        iconSize = 18.dp,
+                        onClick = { onShiftMonth(1) }
+                    )
                 }
             }
 
@@ -342,20 +346,20 @@ fun SideDrawerContent(
             }
         }
 
-        // 2. Card Controls (mirrors Screenshot 1!)
+        // 2. Card Controls
         DrawerSectionCard(title = "📋 ${stringResource(R.string.sec_card_controls)}") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                DrawerPillButton(
+                RaisedPillButton(
                     icon = if (state.profile.sectionHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                     label = stringResource(if (state.profile.sectionHidden) R.string.btn_show_section else R.string.btn_hide_section),
                     bgColor = ActionHidePurple,
                     onClick = onToggleHideSection,
                     modifier = Modifier.weight(1f)
                 )
-                DrawerPillButton(
+                RaisedPillButton(
                     icon = if (state.profile.calcHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                     label = stringResource(if (state.profile.calcHidden) R.string.btn_show_calc else R.string.btn_hide_calc),
                     bgColor = SlateNavy,
@@ -367,14 +371,14 @@ fun SideDrawerContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                DrawerPillButton(
+                RaisedPillButton(
                     icon = Icons.Default.Print,
                     label = stringResource(R.string.btn_print_pdf),
                     bgColor = BrandRose,
                     onClick = onPrintPdf,
                     modifier = Modifier.weight(1f).testTag("drawer_pdf_button")
                 )
-                DrawerPillButton(
+                RaisedPillButton(
                     icon = Icons.Default.BarChart,
                     label = stringResource(R.string.btn_all_report),
                     bgColor = ActionReportTeal,
@@ -382,7 +386,7 @@ fun SideDrawerContent(
                     modifier = Modifier.weight(1f).testTag("drawer_all_report_button")
                 )
             }
-            DrawerPillButton(
+            RaisedPillButton(
                 icon = Icons.Default.Chat,
                 label = stringResource(R.string.btn_whatsapp_summary),
                 bgColor = ActionWhatsAppGreen,
@@ -392,7 +396,7 @@ fun SideDrawerContent(
             )
         }
 
-        // 3. Gmail Account & Cloud Sync (mirrors Screenshot 1!)
+        // 3. Gmail Account & Cloud Sync
         DrawerSectionCard(title = "☁️ ${stringResource(R.string.sec_cloud_sync)}") {
             Surface(
                 color = Color(0xFFEEF2F6),
@@ -412,13 +416,13 @@ fun SideDrawerContent(
                     )
                     Text(
                         text = if (state.isSynced) "$userEmail — Cloud से synced" else "$userEmail — जुड़ रहा है…",
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = SlateNavy
                     )
                 }
             }
-            DrawerPillButton(
+            RaisedPillButton(
                 icon = Icons.AutoMirrored.Filled.Logout,
                 label = stringResource(R.string.sign_out_cta),
                 bgColor = ActionSignOutAmber,
@@ -427,7 +431,7 @@ fun SideDrawerContent(
             )
         }
 
-        // 4. 3-Month Data & Google Drive Auto Backup (mirrors Screenshot 2!)
+        // 4. 3-Month Data & Google Drive Auto Backup
         DrawerSectionCard(title = "💾 ${stringResource(R.string.sec_drive_backup)}") {
             Surface(
                 color = Color(0xFFEEF2F6),
@@ -441,7 +445,7 @@ fun SideDrawerContent(
                 }
                 Text(
                     text = retentionText,
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     color = Color(0xFF495057),
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                 )
@@ -454,7 +458,7 @@ fun SideDrawerContent(
             ) {
                 Text(
                     text = state.driveStatusText,
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     color = if (state.profile.driveAutoBackup) ActionDriveActiveGreen else Color(0xFF495057),
                     fontWeight = if (state.profile.driveAutoBackup) FontWeight.SemiBold else FontWeight.Normal,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
@@ -462,58 +466,36 @@ fun SideDrawerContent(
             }
 
             // Primary Google Drive Auto Backup Button
-            Button(
-                onClick = onDrivePrimaryClick,
+            RaisedPillButton(
+                icon = if (state.profile.driveAutoBackup) Icons.Default.CloudUpload else Icons.Default.AddToDrive,
+                label = if (state.profile.driveAutoBackup && state.driveAuthorized) {
+                    stringResource(R.string.btn_drive_backup_now)
+                } else {
+                    stringResource(R.string.btn_drive_enable)
+                },
+                bgColor = if (state.profile.driveAutoBackup && state.driveAuthorized) {
+                    ActionDriveActiveGreen
+                } else {
+                    ActionDriveBlue
+                },
+                visualHeight = 38.dp,
+                fontSize = 10.5.sp,
+                iconSize = 15.dp,
                 enabled = !state.driveBackupInProgress,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (state.profile.driveAutoBackup && state.driveAuthorized) {
-                        ActionDriveActiveGreen
-                    } else {
-                        ActionDriveBlue
-                    },
-                    contentColor = Color.White
-                ),
-                shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                isLoading = state.driveBackupInProgress,
+                loadingText = "Backup हो रहा है…",
+                onClick = onDrivePrimaryClick,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 50.dp)
                     .testTag("drawer_drive_auto_backup_button")
-            ) {
-                if (state.driveBackupInProgress) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Backup हो रहा है…", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                } else {
-                    Icon(
-                        imageVector = if (state.profile.driveAutoBackup) Icons.Default.CloudUpload else Icons.Default.AddToDrive,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (state.profile.driveAutoBackup && state.driveAuthorized) {
-                            stringResource(R.string.btn_drive_backup_now)
-                        } else {
-                            stringResource(R.string.btn_drive_enable)
-                        },
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
+            )
 
             // Drive Restore + optional disable
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                DrawerPillButton(
+                RaisedPillButton(
                     icon = Icons.Default.CloudDownload,
                     label = stringResource(R.string.btn_drive_restore),
                     bgColor = ActionDriveBlue,
@@ -521,7 +503,7 @@ fun SideDrawerContent(
                     modifier = Modifier.weight(1f).testTag("drawer_drive_restore_button")
                 )
                 if (state.profile.driveAutoBackup) {
-                    DrawerPillButton(
+                    RaisedPillButton(
                         icon = Icons.Default.Close,
                         label = "Auto बंद",
                         bgColor = Color(0xFF64748B),
@@ -536,14 +518,14 @@ fun SideDrawerContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                DrawerPillButton(
+                RaisedPillButton(
                     icon = Icons.Default.Download,
                     label = stringResource(R.string.btn_backup_json),
                     bgColor = ActionBackupForest,
                     onClick = onExportBackupJson,
                     modifier = Modifier.weight(1f)
                 )
-                DrawerPillButton(
+                RaisedPillButton(
                     icon = Icons.Default.FolderOpen,
                     label = stringResource(R.string.btn_restore_json),
                     bgColor = ActionRestoreNavy,
@@ -552,7 +534,7 @@ fun SideDrawerContent(
                 )
             }
 
-            DrawerPillButton(
+            RaisedPillButton(
                 icon = Icons.Default.Refresh,
                 label = stringResource(R.string.btn_reset_month),
                 bgColor = ActionResetOrange,
@@ -562,7 +544,7 @@ fun SideDrawerContent(
 
             Text(
                 text = state.lastSavedLabel,
-                fontSize = 10.5.sp,
+                fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 color = StatusPresentGreen,
                 textAlign = TextAlign.Center,
@@ -576,22 +558,14 @@ fun SideDrawerContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Button(
+                RaisedPillButton(
+                    label = "Instagram",
+                    bgColor = ActionInstaPink,
+                    gradientBrush = Brush.linearGradient(listOf(ActionInstaOrange, ActionInstaPink)),
                     onClick = { onOpenUrl(linkInstagram) },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
-                    contentPadding = PaddingValues(0.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .background(
-                            Brush.linearGradient(listOf(ActionInstaOrange, ActionInstaPink)),
-                            RoundedCornerShape(8.dp)
-                        )
-                ) {
-                    Text("Instagram", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-                DrawerPillButton(
+                    modifier = Modifier.weight(1f)
+                )
+                RaisedPillButton(
                     icon = Icons.Default.PlayArrow,
                     label = "YouTube",
                     bgColor = ActionYouTubeRed,
@@ -603,14 +577,14 @@ fun SideDrawerContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                DrawerPillButton(
+                RaisedPillButton(
                     icon = Icons.Default.Code,
                     label = "GitHub",
                     bgColor = ActionGithubDark,
                     onClick = { onOpenUrl(linkGithub) },
                     modifier = Modifier.weight(1f)
                 )
-                DrawerPillButton(
+                RaisedPillButton(
                     icon = Icons.Default.Share,
                     label = "Share App",
                     bgColor = ActionShareTeal,
@@ -636,69 +610,16 @@ private fun DrawerSectionCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
                 text = title,
-                fontSize = 11.sp,
+                fontSize = 10.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = DrawerHeadingBlue
             )
             content()
-        }
-    }
-}
-
-@Composable
-private fun DrawerPillButton(
-    icon: ImageVector,
-    label: String,
-    bgColor: Color,
-    contentColor: Color = Color.White,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Button(
-        onClick = onClick,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = bgColor,
-            contentColor = contentColor
-        ),
-        shape = RoundedCornerShape(8.dp),
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-        modifier = modifier.heightIn(min = 48.dp)
-    ) {
-        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(16.dp))
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun DrawerSmallActionBtn(
-    icon: ImageVector,
-    label: String,
-    bgColor: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Button(
-        onClick = onClick,
-        colors = ButtonDefaults.buttonColors(containerColor = bgColor, contentColor = Color.White),
-        shape = RoundedCornerShape(8.dp),
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-        modifier = modifier.heightIn(min = 48.dp)
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(imageVector = icon, contentDescription = label, modifier = Modifier.size(16.dp))
-            Text(text = label, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }

@@ -35,7 +35,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -76,8 +75,6 @@ import com.example.ui.theme.BrandRose
 import com.example.ui.theme.BrandRoseSoft
 import com.example.ui.theme.ExcelColumnLabel
 import com.example.ui.theme.ExcelGreen
-import com.example.ui.theme.ExcelGridLine
-import com.example.ui.theme.ExcelToolbarBg
 import com.example.ui.theme.HeaderCharcoal
 import com.example.ui.theme.HeaderRoseText
 import com.example.ui.theme.InfoGridTint
@@ -146,9 +143,9 @@ fun AttendanceCardScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 6.dp, vertical = 6.dp)
+                        .padding(horizontal = 5.dp, vertical = 3.dp)
                 ) {
-                    // 1. Compact Header with Company Name, PRO badge, Address & 3-Dots Menu
+                    // 1. Compact Header with Company Name, PRO badge, Address & raised 3-Dots Menu
                     CardHeaderRow(
                         companyName = state.profile.companyName,
                         companyAddr = state.profile.companyAddr,
@@ -156,9 +153,7 @@ fun AttendanceCardScreen(
                         onOpenMenu = onOpenMenu
                     )
 
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    // 2. Worker Switch Arrows Bar
+                    // 2. Compact Worker Switch Arrows Bar
                     WorkerSwitchBar(
                         currentIndex = state.activeWorkerIndex,
                         totalWorkers = state.workers.size.coerceAtLeast(1),
@@ -168,9 +163,7 @@ fun AttendanceCardScreen(
                         onNext = onNextWorker
                     )
 
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    // 3. Worker Info Grid (hidden when sectionHidden)
+                    // 3. Compact Worker Info Grid (hidden when sectionHidden)
                     AnimatedVisibility(visible = !state.profile.sectionHidden) {
                         Column {
                             WorkerInfoGrid(
@@ -179,20 +172,14 @@ fun AttendanceCardScreen(
                                 address = activeWorker?.address.orEmpty(),
                                 monthLabel = AttendanceCalculations.formatMonthLabel(state.selectedMonth)
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(2.dp))
                         }
                     }
 
-                    // 4. Excel-style formula toolbar
-                    ExcelFormulaToolbar(
-                        cellRef = state.activeCellRef,
-                        formulaText = state.formulaBarText
-                    )
-
-                    // 5. Attendance Table Header
+                    // 4. Attendance Table Header
                     AttendanceTableHeader()
 
-                    // 6. Scrollable 1-31 Attendance Rows
+                    // 5. Scrollable 1-31 Attendance Rows (compact rows show more dates!)
                     LazyColumn(
                         modifier = Modifier
                             .weight(1f)
@@ -218,33 +205,17 @@ fun AttendanceCardScreen(
                         }
                     }
 
-                    // 7. Excel Sheet Tab Pill
-                    Surface(
-                        color = Color(0xFFF7FAF8),
-                        border = BorderStroke(1.dp, ExcelGridLine),
-                        shape = RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp),
-                        modifier = Modifier.padding(top = 2.dp)
-                    ) {
-                        Text(
-                            text = "Attendance",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = ExcelGreen,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)
-                        )
-                    }
-
-                    // 8. Summary Totals & Salary Calculation Grid
+                    // 6. Compact Summary Totals & Salary Calculation Grid (6 cells)
                     AnimatedVisibility(visible = !state.profile.sectionHidden && !state.profile.calcHidden) {
                         Column {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(2.dp))
                             SummarySectionGrid(summary = summary)
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
 
-                    // 9. Editable Signature Row
+                    // 7. Compact Editable Signature Row
                     SignatureRow(
                         workerSign = activeRecord?.workerSign.orEmpty(),
                         workerSignLabel = state.profile.workerSignLabel.ifBlank {
@@ -307,7 +278,7 @@ private fun CardHeaderRow(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Surface(
                 modifier = Modifier
@@ -315,12 +286,13 @@ private fun CardHeaderRow(
                     .clickable(onClick = onEditCompany)
                     .testTag("edit_company_header"),
                 color = HeaderCharcoal,
-                shape = RoundedCornerShape(6.dp)
+                shape = RoundedCornerShape(5.dp),
+                shadowElevation = 2.dp
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Row(
@@ -331,58 +303,55 @@ private fun CardHeaderRow(
                         Text(
                             text = companyName.ifBlank { stringResource(R.string.company_name_hint) },
                             color = HeaderRoseText,
-                            fontSize = 14.5.sp,
+                            fontSize = 12.5.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.3.sp,
+                            letterSpacing = 0.2.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
                         Surface(
                             color = BadgePurpleBg,
-                            border = BorderStroke(1.dp, BadgePurpleBorder),
+                            border = BorderStroke(0.8.dp, BadgePurpleBorder),
                             shape = RoundedCornerShape(999.dp)
                         ) {
                             Text(
                                 text = stringResource(R.string.badge_pro),
                                 color = BadgePurpleText,
-                                fontSize = 8.5.sp,
+                                fontSize = 7.5.sp,
+                                lineHeight = 9.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 0.5.dp)
                             )
                         }
                     }
                     Text(
                         text = companyAddr.ifBlank { stringResource(R.string.company_addr_hint) },
                         color = Color(0xFFE5E5E5),
-                        fontSize = 10.sp,
+                        fontSize = 8.5.sp,
+                        lineHeight = 10.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
-            // 48.dp touch target IconButton
-            Surface(
-                color = Color(0xFFF1F3F5),
-                border = BorderStroke(1.dp, Color(0xFFCED4DA)),
-                shape = RoundedCornerShape(8.dp),
-                shadowElevation = 2.dp
-            ) {
-                IconButton(
-                    onClick = onOpenMenu,
-                    modifier = Modifier.testTag("open_menu_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = stringResource(R.string.cd_open_menu),
-                        tint = SlateNavy
-                    )
-                }
-            }
+            // Compact raised 3D menu button (48.dp touch target)
+            RaisedIconBoxButton(
+                icon = Icons.Default.MoreVert,
+                contentDescription = stringResource(R.string.cd_open_menu),
+                bgColor = Color(0xFFF1F3F5),
+                iconTint = SlateNavy,
+                borderColor = Color(0xFFCED4DA),
+                visualSize = 32.dp,
+                iconSize = 18.dp,
+                cornerRadius = 7.dp,
+                onClick = onOpenMenu,
+                modifier = Modifier.testTag("open_menu_button")
+            )
         }
-        Spacer(modifier = Modifier.height(3.dp))
         HorizontalDivider(thickness = 1.5.dp, color = BrandRose)
     }
 }
@@ -405,42 +374,38 @@ private fun WorkerSwitchBar(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Surface(
-            color = SlateNavy,
-            shape = RoundedCornerShape(6.dp),
-            shadowElevation = 2.dp
-        ) {
-            IconButton(
-                onClick = onPrev,
-                modifier = Modifier.testTag("prev_worker_button")
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = stringResource(R.string.cd_prev_worker),
-                    tint = Color.White
-                )
-            }
-        }
+        RaisedIconBoxButton(
+            icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+            contentDescription = stringResource(R.string.cd_prev_worker),
+            bgColor = SlateNavy,
+            visualSize = 30.dp,
+            iconSize = 18.dp,
+            cornerRadius = 6.dp,
+            onClick = onPrev,
+            modifier = Modifier.testTag("prev_worker_button")
+        )
 
         Surface(
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = 42.dp),
+                .heightIn(min = 30.dp),
             color = SummaryTint,
             border = BorderStroke(1.dp, Color(0xFFCED4DA)),
-            shape = RoundedCornerShape(6.dp)
+            shape = RoundedCornerShape(5.dp),
+            shadowElevation = 1.dp
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .padding(horizontal = 6.dp, vertical = 3.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = label,
-                    fontSize = 11.5.sp,
+                    fontSize = 10.5.sp,
+                    lineHeight = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = SlateNavy,
                     maxLines = 1,
@@ -449,22 +414,16 @@ private fun WorkerSwitchBar(
             }
         }
 
-        Surface(
-            color = SlateNavy,
-            shape = RoundedCornerShape(6.dp),
-            shadowElevation = 2.dp
-        ) {
-            IconButton(
-                onClick = onNext,
-                modifier = Modifier.testTag("next_worker_button")
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = stringResource(R.string.cd_next_worker),
-                    tint = Color.White
-                )
-            }
-        }
+        RaisedIconBoxButton(
+            icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = stringResource(R.string.cd_next_worker),
+            bgColor = SlateNavy,
+            visualSize = 30.dp,
+            iconSize = 18.dp,
+            cornerRadius = 6.dp,
+            onClick = onNext,
+            modifier = Modifier.testTag("next_worker_button")
+        )
     }
 }
 
@@ -536,99 +495,27 @@ private fun InfoCell(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+        modifier = modifier.padding(horizontal = 5.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = label,
-            fontSize = 10.sp,
+            fontSize = 8.5.sp,
+            lineHeight = 10.sp,
             fontWeight = FontWeight.SemiBold,
             color = MutedText
         )
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(3.dp))
         Text(
             text = value,
-            fontSize = 10.5.sp,
+            fontSize = 9.5.sp,
+            lineHeight = 11.sp,
             fontWeight = FontWeight.Bold,
             color = InkDark,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-    }
-}
-
-@Composable
-fun ExcelFormulaToolbar(
-    cellRef: String,
-    formulaText: String
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(26.dp)
-            .background(ExcelToolbarBg)
-            .border(1.dp, ExcelGridLine),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .width(54.dp)
-                .fillMaxHeight()
-                .background(SheetPaper),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = cellRef,
-                fontFamily = JetBrainsMono,
-                fontSize = 10.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = SlateNavy
-            )
-        }
-        Box(
-            modifier = Modifier
-                .width(1.dp)
-                .fillMaxHeight()
-                .background(ExcelGridLine)
-        )
-        Box(
-            modifier = Modifier
-                .width(28.dp)
-                .fillMaxHeight(),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "fx",
-                fontFamily = FontFamily.Serif,
-                fontStyle = FontStyle.Italic,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp,
-                color = Color(0xFF6B2D82)
-            )
-        }
-        Box(
-            modifier = Modifier
-                .width(1.dp)
-                .fillMaxHeight()
-                .background(ExcelGridLine)
-        )
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .background(SheetPaper)
-                .padding(horizontal = 8.dp),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            Text(
-                text = formulaText,
-                fontSize = 10.5.sp,
-                color = Color(0xFF44515D),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
     }
 }
 
@@ -656,19 +543,20 @@ private fun AttendanceTableHeader() {
 @Composable
 private fun HeaderCell(letter: String, title: String, modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.padding(vertical = 3.dp, horizontal = 2.dp),
+        modifier = modifier.padding(vertical = 2.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = letter,
-            fontSize = 8.sp,
+            fontSize = 7.sp,
             color = ExcelColumnLabel,
-            lineHeight = 9.sp,
+            lineHeight = 8.sp,
             fontFamily = JetBrainsMono
         )
         Text(
             text = title,
-            fontSize = 10.sp,
+            fontSize = 9.5.sp,
+            lineHeight = 11.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
             maxLines = 1,
@@ -712,7 +600,7 @@ private fun AttendanceDayRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .height(34.dp)
                 .background(rowBg),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -728,7 +616,7 @@ private fun AttendanceDayRow(
                 Text(
                     text = dayNumber.toString().padStart(2, '0'),
                     fontFamily = JetBrainsMono,
-                    fontSize = 11.sp,
+                    fontSize = 10.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = InkDark
                 )
@@ -764,14 +652,14 @@ private fun AttendanceDayRow(
                     Text(
                         text = entry.status,
                         color = statusColor,
-                        fontSize = 14.sp,
+                        fontSize = 12.5.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowDown,
                         contentDescription = "Select attendance status for day $dayNumber",
                         tint = if (entry.status.isBlank()) MutedText else statusColor.copy(alpha = 0.7f),
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                 }
 
@@ -933,7 +821,7 @@ private fun SummarySectionGrid(summary: AttendanceSummary) {
             .fillMaxWidth()
             .border(1.dp, LedgerBorder)
     ) {
-        // Row 1: P, ½, A, All Time
+        // Row 1: Present (P), Half (½), All Time
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -955,13 +843,6 @@ private fun SummarySectionGrid(summary: AttendanceSummary) {
             )
             CellDivider()
             SummaryMetricCell(
-                label = stringResource(R.string.sum_absent),
-                value = summary.absent.toString(),
-                valueColor = StatusAbsentRed,
-                modifier = Modifier.weight(1f)
-            )
-            CellDivider()
-            SummaryMetricCell(
                 label = stringResource(R.string.sum_all_time),
                 value = AttendanceCalculations.formatNumber(summary.totalHours),
                 valueColor = StatusBlue,
@@ -969,20 +850,13 @@ private fun SummarySectionGrid(summary: AttendanceSummary) {
             )
         }
         HorizontalDivider(thickness = 1.dp, color = LedgerBorder)
-        // Row 2: Eff. Days, Gross Pay, उपादेयता (-), Net Salary
+        // Row 2: Gross Pay, उपादेयता (-), Net Salary
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(BrandRoseSoft)
                 .height(IntrinsicSize.Min)
         ) {
-            SummaryMetricCell(
-                label = stringResource(R.string.sum_eff_days),
-                value = AttendanceCalculations.formatNumber(summary.effectiveDays),
-                valueColor = InkDark,
-                modifier = Modifier.weight(1f)
-            )
-            CellDivider()
             SummaryMetricCell(
                 label = stringResource(R.string.sum_gross_pay),
                 value = AttendanceCalculations.formatInr(summary.grossPay),
@@ -1015,12 +889,13 @@ private fun SummaryMetricCell(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier.padding(vertical = 4.dp, horizontal = 2.dp),
+        modifier = modifier.padding(vertical = 2.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = label,
-            fontSize = 9.sp,
+            fontSize = 8.sp,
+            lineHeight = 9.sp,
             fontWeight = FontWeight.SemiBold,
             color = MutedText,
             maxLines = 1,
@@ -1029,7 +904,8 @@ private fun SummaryMetricCell(
         Text(
             text = value,
             fontFamily = JetBrainsMono,
-            fontSize = 12.sp,
+            fontSize = 10.5.sp,
+            lineHeight = 12.sp,
             fontWeight = FontWeight.Bold,
             color = valueColor,
             maxLines = 1
@@ -1049,7 +925,7 @@ private fun SignatureRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 2.dp),
+            .padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         SignatureBlock(
@@ -1085,7 +961,8 @@ private fun SignatureBlock(
             text = value.ifBlank { "Sign" },
             fontFamily = FontFamily.Serif,
             fontStyle = FontStyle.Italic,
-            fontSize = 12.5.sp,
+            fontSize = 11.5.sp,
+            lineHeight = 13.sp,
             fontWeight = if (value.isBlank()) FontWeight.Normal else FontWeight.SemiBold,
             color = if (value.isBlank()) Color(0xFF9CA3AF) else StatusBlue,
             maxLines = 1,
@@ -1094,7 +971,8 @@ private fun SignatureBlock(
         HorizontalDivider(thickness = 1.dp, color = Color(0xFF333333))
         Text(
             text = label,
-            fontSize = 9.5.sp,
+            fontSize = 8.5.sp,
+            lineHeight = 10.sp,
             fontWeight = FontWeight.SemiBold,
             color = Color(0xFF444444),
             maxLines = 1,

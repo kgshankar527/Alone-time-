@@ -75,7 +75,7 @@ class GoogleDriveBackupService(private val context: Context) {
                 }
             }
         } catch (e: Exception) {
-            DriveAuthOutcome.Failed(e.localizedMessage ?: "Google Drive अनुमति असफल रही।")
+            DriveAuthOutcome.Failed(formatDriveError(e.localizedMessage ?: "Google Drive अनुमति असफल रही।"))
         }
     }
 
@@ -148,7 +148,7 @@ class GoogleDriveBackupService(private val context: Context) {
                 val respBody = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) {
                     return@withContext Result.failure(
-                        IllegalStateException("Drive backup HTTP ${resp.code}: ${respBody.take(180)}")
+                        IllegalStateException(formatHttpDriveError("backup", resp.code, respBody))
                     )
                 }
                 val parsed = JSONObject(respBody)
@@ -182,7 +182,7 @@ class GoogleDriveBackupService(private val context: Context) {
                 val body = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) {
                     return@withContext Result.failure(
-                        IllegalStateException("Drive restore HTTP ${resp.code}: ${body.take(180)}")
+                        IllegalStateException(formatHttpDriveError("restore", resp.code, body))
                     )
                 }
                 val payload = backupAdapter.fromJson(body)
@@ -198,6 +198,29 @@ class GoogleDriveBackupService(private val context: Context) {
             }
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    private fun formatDriveError(raw: String): String {
+        val lower = raw.lowercase()
+        return if (lower.contains("403") || lower.contains("access_denied") || lower.contains("accessnotconfigured")) {
+            "Error 403 (access_denied): Google Cloud Console में (1) अपना Gmail Test User में जोड़ें या App Publish करें, (2) Google Drive API चालू करें, और (3) drive.file scope जोड़ें।"
+        } else {
+            raw
+        }
+    }
+
+    private fun formatHttpDriveError(action: String, code: Int, body: String): String {
+        val parsedMsg = try {
+            JSONObject(body).optJSONObject("error")?.optString("message").orEmpty()
+        } catch (_: Exception) {
+            ""
+        }
+        val detail = parsedMsg.ifBlank { body.take(180) }
+        return if (code == 403 || detail.lowercase().contains("access_denied") || detail.lowercase().contains("drive api")) {
+            "Drive $action Error 403 (access_denied): Google Cloud Console में Google Drive API चालू करें और OAuth Consent Screen (Test Users में अपना Gmail / drive.file scope) जाँचें।"
+        } else {
+            "Drive $action HTTP $code: $detail"
         }
     }
 

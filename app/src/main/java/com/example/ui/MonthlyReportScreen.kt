@@ -29,11 +29,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Print
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -196,70 +193,63 @@ fun MonthlyReportScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        IconButton(onClick = { onShiftMonth(-1) }) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                                contentDescription = "Previous Month"
-                                            )
-                                        }
+                                        RaisedIconBoxButton(
+                                            icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                            contentDescription = "Previous Month",
+                                            bgColor = Color(0xFFE2E8F0),
+                                            iconTint = SlateNavy,
+                                            borderColor = Color(0xFFCBD5E1),
+                                            visualSize = 30.dp,
+                                            iconSize = 18.dp,
+                                            onClick = { onShiftMonth(-1) }
+                                        )
                                         Text(
                                             text = AttendanceCalculations.formatMonthLabel(state.selectedMonth),
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp,
+                                            fontSize = 11.5.sp,
                                             color = SlateNavy
                                         )
-                                        IconButton(onClick = { onShiftMonth(1) }) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                                contentDescription = "Next Month"
-                                            )
-                                        }
+                                        RaisedIconBoxButton(
+                                            icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = "Next Month",
+                                            bgColor = Color(0xFFE2E8F0),
+                                            iconTint = SlateNavy,
+                                            borderColor = Color(0xFFCBD5E1),
+                                            visualSize = 30.dp,
+                                            iconSize = 18.dp,
+                                            onClick = { onShiftMonth(1) }
+                                        )
                                     }
                                 }
 
-                                Button(
+                                RaisedPillButton(
+                                    icon = Icons.Default.Print,
+                                    label = stringResource(R.string.btn_pdf),
+                                    bgColor = BrandRose,
+                                    visualHeight = 34.dp,
+                                    fontSize = 10.5.sp,
                                     onClick = onPrintPdf,
-                                    colors = ButtonDefaults.buttonColors(containerColor = BrandRose),
-                                    shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier
-                                        .heightIn(min = 48.dp)
+                                        .width(78.dp)
                                         .testTag("report_pdf_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Print,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(stringResource(R.string.btn_pdf))
-                                }
+                                )
 
-                                Button(
+                                RaisedPillButton(
+                                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                                    label = stringResource(R.string.btn_back),
+                                    bgColor = SlateNavy,
+                                    visualHeight = 34.dp,
+                                    fontSize = 10.5.sp,
                                     onClick = onBack,
-                                    colors = ButtonDefaults.buttonColors(containerColor = SlateNavy),
-                                    shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier
-                                        .heightIn(min = 48.dp)
+                                        .width(82.dp)
                                         .testTag("report_back_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(stringResource(R.string.btn_back))
-                                }
+                                )
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    ExcelFormulaToolbar(
-                        cellRef = "A1",
-                        formulaText = "Monthly Salary Sheet"
-                    )
+                    Spacer(modifier = Modifier.height(6.dp))
 
                     // Horizontally scrollable report table
                     Box(

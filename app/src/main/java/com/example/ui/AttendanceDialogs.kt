@@ -15,8 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -36,6 +34,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.CompanyProfile
 import com.example.data.ConflictChoice
@@ -96,12 +95,16 @@ fun WorkerEditorDialog(
             }
         },
         confirmButton = {
-            Button(
+            RaisedPillButton(
+                label = stringResource(R.string.btn_save),
+                bgColor = MaterialTheme.colorScheme.primary,
+                visualHeight = 34.dp,
+                fontSize = 11.sp,
                 onClick = { onConfirm(name, card, address) },
-                modifier = Modifier.testTag("worker_save_button")
-            ) {
-                Text(stringResource(R.string.btn_save))
-            }
+                modifier = Modifier
+                    .width(96.dp)
+                    .testTag("worker_save_button")
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
@@ -171,12 +174,16 @@ fun CompanyEditorDialog(
             }
         },
         confirmButton = {
-            Button(
+            RaisedPillButton(
+                label = stringResource(R.string.btn_save),
+                bgColor = MaterialTheme.colorScheme.primary,
+                visualHeight = 34.dp,
+                fontSize = 11.sp,
                 onClick = { onSave(name, addr, authSign, workerSignLabel, authSignLabel) },
-                modifier = Modifier.testTag("company_save_button")
-            ) {
-                Text(stringResource(R.string.btn_save))
-            }
+                modifier = Modifier
+                    .width(96.dp)
+                    .testTag("company_save_button")
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
@@ -208,9 +215,14 @@ fun SignatureEditorDialog(
             )
         },
         confirmButton = {
-            Button(onClick = { onSave(text) }) {
-                Text(stringResource(R.string.btn_save))
-            }
+            RaisedPillButton(
+                label = stringResource(R.string.btn_save),
+                bgColor = MaterialTheme.colorScheme.primary,
+                visualHeight = 34.dp,
+                fontSize = 11.sp,
+                onClick = { onSave(text) },
+                modifier = Modifier.width(96.dp)
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
@@ -234,15 +246,14 @@ fun ConfirmActionDialog(
         title = { Text(title, fontWeight = FontWeight.Bold) },
         text = { Text(message, style = MaterialTheme.typography.bodyMedium) },
         confirmButton = {
-            Button(
+            RaisedPillButton(
+                label = confirmText,
+                bgColor = if (isDestructive) ActionDeleteRed else MaterialTheme.colorScheme.primary,
+                visualHeight = 34.dp,
+                fontSize = 11.sp,
                 onClick = onConfirm,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isDestructive) ActionDeleteRed else MaterialTheme.colorScheme.primary,
-                    contentColor = Color.White
-                )
-            ) {
-                Text(confirmText)
-            }
+                modifier = Modifier.width(104.dp)
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
@@ -305,13 +316,16 @@ fun ConflictResolutionDialog(
             }
         },
         confirmButton = {
-            Button(
+            RaisedPillButton(
+                label = stringResource(R.string.conflict_apply),
+                bgColor = BrandRose,
+                visualHeight = 36.dp,
+                fontSize = 10.5.sp,
                 onClick = onApply,
-                colors = ButtonDefaults.buttonColors(containerColor = BrandRose, contentColor = Color.White),
-                modifier = Modifier.testTag("conflict_apply_button")
-            ) {
-                Text(stringResource(R.string.conflict_apply))
-            }
+                modifier = Modifier
+                    .width(156.dp)
+                    .testTag("conflict_apply_button")
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
