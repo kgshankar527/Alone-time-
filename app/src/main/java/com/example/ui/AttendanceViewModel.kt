@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AttendanceBackupPayload
 import com.example.data.AttendanceCalculations
+import com.example.data.AttendanceLocalStore
 import com.example.data.AttendanceRecord
 import com.example.data.AttendanceRepository
 import com.example.data.AttendanceSummary
@@ -45,7 +46,9 @@ data class AttendanceUiState(
     val lastSavedLabel: String = "✓ Auto-saved",
     val prunedCount: Int = 0,
     val showReportScreen: Boolean = false,
+    val showSettingsScreen: Boolean = false,
     val isSynced: Boolean = false,
+    val isGuestMode: Boolean = false,
     // Google Drive Auto Backup state
     val driveAuthorized: Boolean = false,
     val driveBackupInProgress: Boolean = false,
@@ -80,13 +83,24 @@ enum class PendingDriveAction {
 }
 
 class AttendanceViewModel(
-    private val repository: AttendanceRepository,
+    private val repository: AttendanceRepository?,
+    private val localStore: AttendanceLocalStore?,
     private val driveService: GoogleDriveBackupService,
     private val currentUserId: String,
-    private val userEmail: String
+    private val userEmail: String,
+    private val isGuestMode: Boolean = false
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(AttendanceUiState())
+    private val _uiState = MutableStateFlow(
+        AttendanceUiState(
+            isGuestMode = isGuestMode,
+            driveStatusText = if (isGuestMode) {
+                "लोकल मोड — Drive Auto Backup के लिए Google से लॉगिन करें।"
+            } else {
+                "Google Drive Auto Backup बंद है — चालू करने के लिए टैप करें।"
+            }
+        )
+    )
     val uiState: StateFlow<AttendanceUiState> = _uiState.asStateFlow()
 
     private var cachedDriveToken: String? = null
@@ -97,19 +111,59 @@ class AttendanceViewModel(
     private val timeFmt = SimpleDateFormat("hh:mm a", Locale("en", "IN"))
 
     init {
-        bootstrapAndObserve()
+        if (isGuestMode) {
+            loadLocalGuestData()
+        } else {
+            bootstrapAndObserve()
+        }
+    }
+
+    private fun loadLocalGuestData() {
+        val store = localStore ?: return
+        viewModelScope.launch {
+            val snap = store.loadSnapshot()
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    isGuestMode = true,
+                    isSynced = false,
+                    profile = snap.profile,
+                    workers = snap.workers,
+                    records = snap.records,
+                    selectedWorkerId = snap.profile.selectedWorkerId,
+                    selectedMonth = snap.profile.selectedMonth,
+                    lastSavedLabel = "✓ फ़ोन में सेव (लोकल मोड)"
+                )
+            }
+        }
+    }
+
+    private fun saveGuestSnapshotAsync() {
+        val store = localStore ?: return
+        val state = _uiState.value
+        viewModelScope.launch {
+            store.saveSnapshot(state.profile, state.workers, state.records)
+                .onSuccess {
+                    val now = timeFmt.format(Date())
+                    _uiState.update { it.copy(lastSavedLabel = "✓ फ़ोन में सेव ($now)") }
+                }
+                .onFailure { e ->
+                    _uiState.update { it.copy(errorMessage = "लोकल डेटा सेव नहीं हुआ: ${e.localizedMessage}") }
+                }
+        }
     }
 
     private fun bootstrapAndObserve() {
+        val repo = repository ?: return
         viewModelScope.launch {
-            val initResult = repository.ensureInitialData(currentUserId)
+            val initResult = repo.ensureInitialData(currentUserId)
             initResult.onFailure { e ->
                 _uiState.update { it.copy(errorMessage = "Cloud शुरू करने में त्रुटि: ${e.localizedMessage}") }
             }
 
             // Observe company profile
             launch {
-                repository.observeCompanyProfile(currentUserId)
+                repo.observeCompanyProfile(currentUserId)
                     .catch { error -> handleStreamError("Profile", error) }
                     .collect { cloudProfile ->
                         _uiState.update { state ->
@@ -150,7 +204,7 @@ class AttendanceViewModel(
 
             // Observe workers
             launch {
-                repository.observeWorkers(currentUserId)
+                repo.observeWorkers(currentUserId)
                     .catch { error -> handleStreamError("Workers", error) }
                     .collect { cloudWorkers ->
                         _uiState.update { state ->
@@ -170,7 +224,7 @@ class AttendanceViewModel(
 
             // Observe records + prune >3 months automatically
             launch {
-                repository.observeRecords(currentUserId)
+                repo.observeRecords(currentUserId)
                     .catch { error -> handleStreamError("Records", error) }
                     .collect { cloudRecords ->
                         _uiState.update { state ->
@@ -185,7 +239,7 @@ class AttendanceViewModel(
                                 !AttendanceCalculations.isWithinRetentionWindow(it.month)
                         }
                         if (expired.isNotEmpty()) {
-                            repository.pruneExpiredRecords(cloudRecords, _uiState.value.selectedMonth)
+                            repo.pruneExpiredRecords(cloudRecords, _uiState.value.selectedMonth)
                                 .onSuccess { count ->
                                     if (count > 0) {
                                         _uiState.update { it.copy(prunedCount = it.prunedCount + count) }
@@ -231,11 +285,34 @@ class AttendanceViewModel(
     }
 
     fun openReportScreen() {
-        _uiState.update { it.copy(showReportScreen = true) }
+        _uiState.update { it.copy(showReportScreen = true, showSettingsScreen = false) }
     }
 
     fun closeReportScreen() {
         _uiState.update { it.copy(showReportScreen = false) }
+    }
+
+    fun openSettingsScreen() {
+        _uiState.update { it.copy(showSettingsScreen = true, showReportScreen = false) }
+    }
+
+    fun closeSettingsScreen() {
+        _uiState.update { it.copy(showSettingsScreen = false) }
+    }
+
+    fun showInfoMessage(msg: String) {
+        _uiState.update { it.copy(statusMessage = msg) }
+    }
+
+    fun triggerCloudSyncNow() {
+        if (isGuestMode || repository == null) {
+            _uiState.update { it.copy(statusMessage = "Cloud Sync के लिए पहले Google / Gmail से लॉगिन करें।") }
+            return
+        }
+        val state = _uiState.value
+        persistProfile(state.profile, immediate = true)
+        state.activeRecord?.let { optimisticUpdateAndSaveRecord(it, immediate = true) }
+        _uiState.update { it.copy(statusMessage = "✓ Cloud से Sync पूरा हो गया") }
     }
 
     // ==================== COMPANY PROFILE UPDATES ====================
@@ -280,6 +357,11 @@ class AttendanceViewModel(
         profileSaveJob?.cancel()
         profileSaveJob = viewModelScope.launch {
             if (!immediate) delay(300L)
+            if (isGuestMode || repository == null) {
+                localProfileDirty = false
+                saveGuestSnapshotAsync()
+                return@launch
+            }
             val exists = _uiState.value.profileExistsInCloud
             val result = repository.saveCompanyProfile(updated, existsInCloud = exists)
             localProfileDirty = false
@@ -329,6 +411,19 @@ class AttendanceViewModel(
             address = address.trim(),
             sortOrder = nextOrder
         )
+        if (isGuestMode || repository == null) {
+            _uiState.update { state ->
+                val updatedProfile = state.profile.copy(selectedWorkerId = newWorker.id)
+                state.copy(
+                    workers = state.workers + newWorker,
+                    selectedWorkerId = newWorker.id,
+                    profile = updatedProfile,
+                    statusMessage = "✓ नया वर्कर जोड़ दिया गया"
+                )
+            }
+            saveGuestSnapshotAsync()
+            return
+        }
         viewModelScope.launch {
             repository.saveWorker(newWorker, isNew = true)
                 .onSuccess { savedId ->
@@ -348,6 +443,16 @@ class AttendanceViewModel(
             card = card.trim(),
             address = address.trim()
         )
+        if (isGuestMode || repository == null) {
+            _uiState.update { state ->
+                state.copy(
+                    workers = state.workers.map { if (it.id == updated.id) updated else it },
+                    statusMessage = "✓ वर्कर विवरण अपडेट हो गया"
+                )
+            }
+            saveGuestSnapshotAsync()
+            return
+        }
         viewModelScope.launch {
             repository.saveWorker(updated, isNew = false)
                 .onSuccess {
@@ -368,6 +473,21 @@ class AttendanceViewModel(
             _uiState.update {
                 it.copy(errorMessage = "कम से कम एक वर्कर होना ज़रूरी है। आप Edit बटन से विवरण बदल सकते हैं।")
             }
+            return
+        }
+        if (isGuestMode || repository == null) {
+            val remaining = state.workers.filter { it.id != current.id }
+            val nextId = remaining.first().id
+            _uiState.update {
+                it.copy(
+                    workers = remaining,
+                    records = it.records.filter { r -> r.workerId != current.id },
+                    selectedWorkerId = nextId,
+                    profile = it.profile.copy(selectedWorkerId = nextId),
+                    statusMessage = "✓ वर्कर हटा दिया गया"
+                )
+            }
+            saveGuestSnapshotAsync()
             return
         }
         viewModelScope.launch {
@@ -454,6 +574,10 @@ class AttendanceViewModel(
         recordSaveJob?.cancel()
         recordSaveJob = viewModelScope.launch {
             if (!immediate) delay(450L)
+            if (isGuestMode || repository == null) {
+                saveGuestSnapshotAsync()
+                return@launch
+            }
             repository.saveRecord(updated)
                 .onSuccess {
                     markAutoSaved()
@@ -489,6 +613,12 @@ class AttendanceViewModel(
     }
 
     fun triggerDriveAction(action: PendingDriveAction) {
+        if (isGuestMode) {
+            _uiState.update {
+                it.copy(statusMessage = "Google Drive Backup के लिए पहले Google / Gmail से लॉगिन करें।")
+            }
+            return
+        }
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -742,6 +872,80 @@ class AttendanceViewModel(
         sourceLabel: String
     ) {
         val state = _uiState.value
+        if (isGuestMode || repository == null) {
+            val useIncomingCompany = choices["company_name"] != ConflictChoice.KEEP_CURRENT
+            val updatedProfile = state.profile.copy(
+                userId = currentUserId,
+                companyName = if (useIncomingCompany) payload.company.name.take(120) else state.profile.companyName,
+                companyAddr = payload.company.addr.ifBlank { state.profile.companyAddr }.take(240),
+                authSign = payload.company.authSign.ifBlank { state.profile.authSign }.take(100),
+                workerSignLabel = payload.company.workerSignLabel.ifBlank { "Worker Signature" }.take(60),
+                authSignLabel = payload.company.authSignLabel.ifBlank { "Authorized Signature" }.take(60),
+                selectedMonth = if (AttendanceCalculations.isValidMonthKey(payload.selectedMonth)) payload.selectedMonth else state.profile.selectedMonth,
+                sectionHidden = payload.sectionHidden,
+                calcHidden = payload.calcHidden
+            )
+            val currentWorkersById = state.workers.associateBy { it.id }.toMutableMap()
+            payload.workers.forEachIndexed { idx, iw ->
+                val safeId = AttendanceCalculations.sanitizeId(iw.id.ifBlank { "w_${idx + 1}" }, "w")
+                if (choices["worker_${iw.id}"] == ConflictChoice.KEEP_CURRENT && currentWorkersById.containsKey(safeId)) {
+                    return@forEachIndexed
+                }
+                val existing = currentWorkersById[safeId]
+                currentWorkersById[safeId] = Worker(
+                    id = safeId,
+                    userId = currentUserId,
+                    name = iw.name.take(120),
+                    card = iw.card.take(60),
+                    address = iw.address.take(240),
+                    sortOrder = existing?.sortOrder ?: idx.toLong()
+                )
+            }
+            val currentRecordsById = state.records.associateBy { it.id }.toMutableMap()
+            payload.records.forEach { (key, ir) ->
+                if (choices["record_$key"] == ConflictChoice.KEEP_CURRENT) return@forEach
+                val splitIdx = key.lastIndexOf('_')
+                if (splitIdx <= 0 || splitIdx >= key.lastIndex) return@forEach
+                val workerId = AttendanceCalculations.sanitizeId(key.substring(0, splitIdx), "w")
+                val month = key.substring(splitIdx + 1)
+                if (!AttendanceCalculations.isValidMonthKey(month)) return@forEach
+                val dayMap = mutableMapOf<String, Map<String, String>>()
+                ir.rows.forEachIndexed { idx, row ->
+                    val entry = DayAttendance(row.st, row.at, row.upad, row.sign)
+                    if (!entry.isEmpty() && idx in 0..30) {
+                        dayMap[(idx + 1).toString()] = entry.toFieldMap()
+                    }
+                }
+                val docId = AttendanceCalculations.recordId(workerId, month)
+                currentRecordsById[docId] = AttendanceRecord(
+                    id = docId,
+                    userId = currentUserId,
+                    workerId = workerId,
+                    month = month,
+                    rate = ir.rate.toDoubleOrNull() ?: 0.0,
+                    otRate = ir.otRate.toDoubleOrNull() ?: 0.0,
+                    useCustomOtRate = ir.otRate.isNotBlank(),
+                    workerSign = ir.workerSign.take(100),
+                    days = dayMap
+                )
+            }
+            val nextWorkers = currentWorkersById.values.sortedBy { it.sortOrder }.ifEmpty { state.workers }
+            val nextSelectedWorker = payload.selectedWorkerId
+                .takeIf { id -> nextWorkers.any { it.id == id } }
+                ?: nextWorkers.firstOrNull()?.id.orEmpty()
+            _uiState.update {
+                it.copy(
+                    profile = updatedProfile.copy(selectedWorkerId = nextSelectedWorker),
+                    workers = nextWorkers,
+                    records = currentRecordsById.values.toList(),
+                    selectedWorkerId = nextSelectedWorker,
+                    selectedMonth = updatedProfile.selectedMonth,
+                    statusMessage = "✓ $sourceLabel से डेटा सफलतापूर्वक रीस्टोर हो गया!"
+                )
+            }
+            saveGuestSnapshotAsync()
+            return
+        }
         repository.applyBackupPayload(
             payload = payload,
             choices = choices,

@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,6 +71,7 @@ import com.example.ui.theme.StatusPresentGreen
 fun AuthScreen(
     autoOpenAccountPicker: Boolean = false,
     onPickerLaunched: () -> Unit = {},
+    onSkipLogin: () -> Unit = {},
     onAuthSuccess: () -> Unit
 ) {
     val context = LocalContext.current
@@ -249,7 +251,26 @@ fun AuthScreen(
                         .testTag("google_sign_in_button")
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(6.dp))
+                TextButton(
+                    onClick = onSkipLogin,
+                    enabled = !isLoading,
+                    modifier = Modifier.testTag("skip_login_button")
+                ) {
+                    Text(
+                        text = "Skip Login (बिना लॉगिन जारी रखें)",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.5.sp
+                    )
+                }
+                Text(
+                    text = "बिना लॉगिन आपका डेटा फ़ोन में लोकल सेव रहेगा • बाद में Gmail से लॉगिन कर सकते हैं",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MutedText,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = stringResource(R.string.auth_multi_user_note),
                     style = MaterialTheme.typography.bodySmall,

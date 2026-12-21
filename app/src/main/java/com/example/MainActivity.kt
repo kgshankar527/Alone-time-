@@ -46,6 +46,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.AppLockConfig
 import com.example.data.AppLockManager
+import com.example.data.AttendanceLocalStore
 import com.example.data.AttendanceRepository
 import com.example.data.GoogleDriveBackupService
 import com.example.data.signOutGoogle
@@ -60,6 +61,7 @@ import com.example.ui.ConflictResolutionDialog
 import com.example.ui.MonthlyReportScreen
 import com.example.ui.PendingDriveAction
 import com.example.ui.SetAppLockPinDialog
+import com.example.ui.SettingsScreen
 import com.example.ui.SideDrawerContent
 import com.example.ui.SignatureEditorDialog
 import com.example.ui.VerifyPinDialog
@@ -74,6 +76,9 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -106,12 +111,14 @@ private fun AppNavigation(auth: FirebaseAuth = Firebase.auth) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val credentialManager = remember { CredentialManager.create(context) }
     val appLockManager = remember { AppLockManager(context.applicationContext) }
+    val localStore = remember { AttendanceLocalStore(context.applicationContext) }
     val biometricAvailable = remember { appLockManager.isBiometricAvailable() }
     val lockConfig by appLockManager.configFlow.collectAsStateWithLifecycle(initialValue = AppLockConfig())
 
     var isAppUnlocked by remember { mutableStateOf(false) }
     var lastBackgroundAtMs by remember { mutableLongStateOf(0L) }
     var initializedUnlockState by remember { mutableStateOf(false) }
+    var isGuestMode by remember { mutableStateOf(localStore.isGuestModeSelected()) }
 
     LaunchedEffect(lockConfig.isLoaded, lockConfig.enabled) {
         if (!lockConfig.isLoaded) return@LaunchedEffect
@@ -149,6 +156,13 @@ private fun AppNavigation(auth: FirebaseAuth = Firebase.auth) {
     var openAccountPickerAfterSignOut by remember { mutableStateOf(false) }
     val user = currentUser
 
+    LaunchedEffect(user?.uid) {
+        if (user != null && isGuestMode) {
+            isGuestMode = false
+            localStore.setGuestModeSelected(false)
+        }
+    }
+
     if (!lockConfig.isLoaded) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
@@ -166,25 +180,68 @@ private fun AppNavigation(auth: FirebaseAuth = Firebase.auth) {
                 scope.launch {
                     appLockManager.disableLock()
                     isAppUnlocked = true
-                    signOutGoogle(credentialManager, scope)
+                    isGuestMode = false
+                    localStore.setGuestModeSelected(false)
+                    if (user != null) {
+                        signOutGoogle(credentialManager, scope)
+                    }
                 }
             }
         )
         return
     }
 
-    if (user == null) {
+    if (user == null && !isGuestMode) {
         AuthScreen(
             autoOpenAccountPicker = openAccountPickerAfterSignOut,
             onPickerLaunched = { openAccountPickerAfterSignOut = false },
-            onAuthSuccess = { /* AuthStateListener updates state automatically */ }
+            onSkipLogin = {
+                localStore.setGuestModeSelected(true)
+                isGuestMode = true
+            },
+            onAuthSuccess = {
+                isGuestMode = false
+                localStore.setGuestModeSelected(false)
+            }
         )
     } else {
-        key(user.uid) {
+        val workspaceKey = user?.uid ?: "guest_local"
+        val userEmail = user?.email ?: if (isGuestMode) "Guest (बिना लॉगिन)" else "Google User"
+        val userPhotoUrl = user?.photoUrl?.toString()
+        val lastSignInLabel = remember(user?.metadata?.lastSignInTimestamp, isGuestMode) {
+            if (isGuestMode || user == null) {
+                "लोकल मोड (बिना लॉगिन)"
+            } else {
+                val ts = user.metadata?.lastSignInTimestamp ?: 0L
+                if (ts > 0L) {
+                    SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale("en", "IN")).format(Date(ts))
+                } else {
+                    "Google खाते से सक्रिय"
+                }
+            }
+        }
+        key(workspaceKey) {
             AttendanceWorkspace(
-                currentUserId = user.uid,
-                userEmail = user.email ?: "Google User",
-                onRequestSwitchAccount = { openAccountPickerAfterSignOut = true },
+                currentUserId = workspaceKey,
+                userEmail = userEmail,
+                userPhotoUrl = userPhotoUrl,
+                lastSignInLabel = lastSignInLabel,
+                isGuestMode = user == null && isGuestMode,
+                localStore = localStore,
+                onRequestLogin = {
+                    isGuestMode = false
+                    localStore.setGuestModeSelected(false)
+                    openAccountPickerAfterSignOut = true
+                },
+                onRequestSwitchAccount = {
+                    isGuestMode = false
+                    localStore.setGuestModeSelected(false)
+                    openAccountPickerAfterSignOut = true
+                },
+                onExitGuestMode = {
+                    isGuestMode = false
+                    localStore.setGuestModeSelected(false)
+                },
                 appLockManager = appLockManager,
                 lockConfig = lockConfig,
                 biometricAvailable = biometricAvailable,
@@ -198,7 +255,13 @@ private fun AppNavigation(auth: FirebaseAuth = Firebase.auth) {
 private fun AttendanceWorkspace(
     currentUserId: String,
     userEmail: String,
+    userPhotoUrl: String?,
+    lastSignInLabel: String,
+    isGuestMode: Boolean,
+    localStore: AttendanceLocalStore,
+    onRequestLogin: () -> Unit,
     onRequestSwitchAccount: () -> Unit,
+    onExitGuestMode: () -> Unit,
     appLockManager: AppLockManager,
     lockConfig: AppLockConfig,
     biometricAvailable: Boolean,
@@ -217,13 +280,19 @@ private fun AttendanceWorkspace(
                 val app = checkNotNull(this[APPLICATION_KEY]) {
                     "APPLICATION_KEY missing from CreationExtras"
                 }
-                val databaseId = app.getString(R.string.firestore_database_id)
-                val db = FirebaseFirestore.getInstance(databaseId)
+                val repo = if (isGuestMode) {
+                    null
+                } else {
+                    val databaseId = app.getString(R.string.firestore_database_id)
+                    AttendanceRepository(FirebaseFirestore.getInstance(databaseId))
+                }
                 AttendanceViewModel(
-                    repository = AttendanceRepository(db),
+                    repository = repo,
+                    localStore = localStore,
                     driveService = GoogleDriveBackupService(app.applicationContext),
                     currentUserId = currentUserId,
-                    userEmail = userEmail
+                    userEmail = userEmail,
+                    isGuestMode = isGuestMode
                 )
             }
         }
@@ -317,15 +386,7 @@ private fun AttendanceWorkspace(
         drawerContent = {
             SideDrawerContent(
                 state = state,
-                userEmail = userEmail,
                 onClose = { scope.launch { drawerState.close() } },
-                onSelectWorker = { viewModel.selectWorker(it) },
-                onAddWorker = { showAddWorkerDialog = true },
-                onEditWorker = { showEditWorkerDialog = true },
-                onDeleteWorker = { showDeleteWorkerConfirm = true },
-                onShiftMonth = { viewModel.shiftMonth(it) },
-                onRateChange = { viewModel.updateRate(it) },
-                onOtRateChange = { viewModel.updateOtRate(it) },
                 onToggleHideSection = { viewModel.toggleSectionHidden() },
                 onToggleHideCalc = { viewModel.toggleCalcHidden() },
                 onPrintPdf = {
@@ -357,70 +418,6 @@ private fun AttendanceWorkspace(
                             record = state.activeRecord
                         )
                     }
-                },
-                onSignOut = {
-                    scope.launch {
-                        drawerState.close()
-                        signOutGoogle(credentialManager, scope)
-                    }
-                },
-                onSwitchAccount = {
-                    scope.launch {
-                        drawerState.close()
-                        onRequestSwitchAccount()
-                        signOutGoogle(credentialManager, scope)
-                    }
-                },
-                onDrivePrimaryClick = { viewModel.onDriveAutoBackupToggleOrButton() },
-                onDriveRestoreClick = { viewModel.triggerDriveAction(PendingDriveAction.RESTORE) },
-                onDriveDisableClick = { viewModel.disableDriveAutoBackup() },
-                onExportBackupJson = { exportJsonLauncher.launch(viewModel.suggestedBackupFileName()) },
-                onImportBackupJson = { importJsonLauncher.launch(arrayOf("application/json", "*/*")) },
-                onResetMonth = { showResetMonthConfirm = true },
-                appLockConfig = lockConfig,
-                biometricAvailable = biometricAvailable,
-                onEnableAppLock = {
-                    scope.launch { drawerState.close() }
-                    showSetPinDialog = true
-                },
-                onDisableAppLock = {
-                    scope.launch { drawerState.close() }
-                    lockVerifyAction = LockVerifyAction.DISABLE_LOCK
-                },
-                onChangeAppLockPin = {
-                    scope.launch { drawerState.close() }
-                    lockVerifyAction = LockVerifyAction.CHANGE_PIN
-                },
-                onToggleAppLockBiometric = {
-                    scope.launch {
-                        val next = !lockConfig.biometricEnabled
-                        appLockManager.setBiometricEnabled(next)
-                        snackbarHostState.showSnackbar(
-                            if (next) "✓ Fingerprint अनलॉक चालू हो गया" else "Fingerprint अनलॉक बंद कर दिया गया"
-                        )
-                    }
-                },
-                onLockAppNow = {
-                    scope.launch {
-                        drawerState.close()
-                        onLockNow()
-                    }
-                },
-                onOpenUrl = { url ->
-                    try {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    } catch (_: Exception) {
-                        scope.launch { snackbarHostState.showSnackbar("लिंक खुल नहीं सका") }
-                    }
-                },
-                onShareApp = {
-                    scope.launch {
-                        drawerState.close()
-                        CardExportHelper.shareAppApk(context)
-                            .onFailure { e ->
-                                snackbarHostState.showSnackbar("APK शेयर करने में त्रुटि: ${e.localizedMessage ?: "दोबारा प्रयास करें"}")
-                            }
-                    }
                 }
             )
         }
@@ -438,6 +435,84 @@ private fun AttendanceWorkspace(
                 ) {
                     CircularProgressIndicator()
                 }
+            } else if (state.showSettingsScreen) {
+                SettingsScreen(
+                    state = state,
+                    userEmail = userEmail,
+                    userPhotoUrl = userPhotoUrl,
+                    lastSignInLabel = lastSignInLabel,
+                    appLockConfig = lockConfig,
+                    biometricAvailable = biometricAvailable,
+                    onBack = { viewModel.closeSettingsScreen() },
+                    onOpenLogin = {
+                        viewModel.closeSettingsScreen()
+                        onRequestLogin()
+                    },
+                    onSwitchAccount = {
+                        scope.launch {
+                            viewModel.closeSettingsScreen()
+                            onRequestSwitchAccount()
+                            if (!isGuestMode) {
+                                signOutGoogle(credentialManager, scope)
+                            }
+                        }
+                    },
+                    onSignOut = {
+                        scope.launch {
+                            viewModel.closeSettingsScreen()
+                            if (isGuestMode) {
+                                onExitGuestMode()
+                            } else {
+                                signOutGoogle(credentialManager, scope)
+                            }
+                        }
+                    },
+                    onSelectWorker = { viewModel.selectWorker(it) },
+                    onAddWorker = { showAddWorkerDialog = true },
+                    onEditWorker = { showEditWorkerDialog = true },
+                    onDeleteWorker = { showDeleteWorkerConfirm = true },
+                    onShiftMonth = { viewModel.shiftMonth(it) },
+                    onUpdateRates = { rateText, otRateText ->
+                        viewModel.updateRate(rateText)
+                        viewModel.updateOtRate(otRateText)
+                    },
+                    onCloudSyncNow = { viewModel.triggerCloudSyncNow() },
+                    onDrivePrimaryClick = { viewModel.onDriveAutoBackupToggleOrButton() },
+                    onDriveRestoreClick = { viewModel.triggerDriveAction(PendingDriveAction.RESTORE) },
+                    onDriveDisableClick = { viewModel.disableDriveAutoBackup() },
+                    onEnableAppLock = { showSetPinDialog = true },
+                    onDisableAppLock = { lockVerifyAction = LockVerifyAction.DISABLE_LOCK },
+                    onChangeAppLockPin = { lockVerifyAction = LockVerifyAction.CHANGE_PIN },
+                    onToggleAppLockBiometric = {
+                        scope.launch {
+                            val next = !lockConfig.biometricEnabled
+                            appLockManager.setBiometricEnabled(next)
+                            snackbarHostState.showSnackbar(
+                                if (next) "✓ Fingerprint अनलॉक चालू हो गया" else "Fingerprint अनलॉक बंद कर दिया गया"
+                            )
+                        }
+                    },
+                    onLockAppNow = { onLockNow() },
+                    onExportBackupJson = { exportJsonLauncher.launch(viewModel.suggestedBackupFileName()) },
+                    onImportBackupJson = { importJsonLauncher.launch(arrayOf("application/json", "*/*")) },
+                    onShareApk = {
+                        scope.launch {
+                            CardExportHelper.shareAppApk(context)
+                                .onFailure { e ->
+                                    snackbarHostState.showSnackbar("APK शेयर करने में त्रुटि: ${e.localizedMessage ?: "दोबारा प्रयास करें"}")
+                                }
+                        }
+                    },
+                    onOpenUrl = { url ->
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        } catch (_: Exception) {
+                            scope.launch { snackbarHostState.showSnackbar("लिंक खुल नहीं सका") }
+                        }
+                    },
+                    onResetMonth = { showResetMonthConfirm = true },
+                    modifier = Modifier.padding(innerPadding)
+                )
             } else if (state.showReportScreen) {
                 MonthlyReportScreen(
                     state = state,
@@ -457,6 +532,9 @@ private fun AttendanceWorkspace(
             } else {
                 AttendanceCardScreen(
                     state = state,
+                    userPhotoUrl = userPhotoUrl,
+                    userEmail = userEmail,
+                    onOpenSettings = { viewModel.openSettingsScreen() },
                     onOpenMenu = { scope.launch { drawerState.open() } },
                     onEditCompany = { showCompanyDialog = true },
                     onPrevWorker = { viewModel.stepWorker(-1) },

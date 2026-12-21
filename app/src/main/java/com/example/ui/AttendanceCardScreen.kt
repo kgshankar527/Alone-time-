@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -38,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -96,6 +99,9 @@ import com.example.ui.theme.SummaryTint
 @Composable
 fun AttendanceCardScreen(
     state: AttendanceUiState,
+    userPhotoUrl: String?,
+    userEmail: String,
+    onOpenSettings: () -> Unit,
     onOpenMenu: () -> Unit,
     onEditCompany: () -> Unit,
     onPrevWorker: () -> Unit,
@@ -145,10 +151,14 @@ fun AttendanceCardScreen(
                         .fillMaxSize()
                         .padding(horizontal = 5.dp, vertical = 3.dp)
                 ) {
-                    // 1. Compact Header with Company Name, PRO badge, Address & raised 3-Dots Menu
+                    // 1. Compact Header with Profile Avatar, Company Name, PRO badge, Address & raised 3-Dots Menu
                     CardHeaderRow(
                         companyName = state.profile.companyName,
                         companyAddr = state.profile.companyAddr,
+                        userPhotoUrl = userPhotoUrl,
+                        userEmail = userEmail,
+                        isGuestMode = state.isGuestMode,
+                        onOpenSettings = onOpenSettings,
                         onEditCompany = onEditCompany,
                         onOpenMenu = onOpenMenu
                     )
@@ -271,6 +281,10 @@ fun WatermarkBackground(
 private fun CardHeaderRow(
     companyName: String,
     companyAddr: String,
+    userPhotoUrl: String?,
+    userEmail: String,
+    isGuestMode: Boolean,
+    onOpenSettings: () -> Unit,
     onEditCompany: () -> Unit,
     onOpenMenu: () -> Unit
 ) {
@@ -278,8 +292,25 @@ private fun CardHeaderRow(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
+            // Circular Google profile photo / guest avatar opening text-row SettingsScreen
+            Box(
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .clip(CircleShape)
+                    .clickable(onClick = onOpenSettings)
+                    .testTag("open_profile_settings"),
+                contentAlignment = Alignment.Center
+            ) {
+                ProfileAvatarCircle(
+                    photoUrl = userPhotoUrl,
+                    email = userEmail,
+                    isGuest = isGuestMode,
+                    sizeDp = 30.dp
+                )
+            }
+
             Surface(
                 modifier = Modifier
                     .weight(1f)
