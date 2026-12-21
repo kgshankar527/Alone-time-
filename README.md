@@ -26,8 +26,12 @@
 
 <br />
 
+[![Live Demo](https://img.shields.io/badge/▶%20Open%20App-Live%20Demo-e11d48?style=for-the-badge)](https://ais-pre-g32eay24bxp24uwdepz4gt-1042779978004.asia-southeast1.run.app)
+
+<br />
+
 [![GitHub Actions](https://github.com/kgshankar527/Vp-Attendance-Card-/actions/workflows/build-apk.yml/badge.svg)](https://github.com/kgshankar527/Vp-Attendance-Card-/actions/workflows/build-apk.yml)
-![Owner](https://img.shields.io/badge/Owner-kgshankar527-b03060?style=flat-square&logo=github&logoColor=white)
+![Owner](https://img.shields.io/badge/Owner-Gauri%20Shankar%20Katara-b03060?style=flat-square&logo=github&logoColor=white)
 
 </div>
 
@@ -164,7 +168,8 @@ Vp-Attendance-Card-/
 | :--- | :--- |
 | **App Name** | Attendance Card |
 | **Application ID** | `com.aistudio.attendancecard.vpkghs` |
-| **Owner / Developer** | **kgshankar527** |
+| **Owner / Developer** | **Gauri Shankar Katara** ([@kgshankar527](https://github.com/kgshankar527)) |
+| **Live App Demo** | [Open Live Demo](https://ais-pre-g32eay24bxp24uwdepz4gt-1042779978004.asia-southeast1.run.app) |
 | **Built With** | Google AI Studio |
 | **Version** | `1.0` (`versionCode: 1`) |
 | **Last Updated** | `21 December 2026` |
@@ -176,9 +181,10 @@ Vp-Attendance-Card-/
 
 <div align="center">
 
-**Developed & Maintained by [kgshankar527](https://github.com/kgshankar527)**  
+**Developed & Maintained by [Gauri Shankar Katara (@kgshankar527)](https://github.com/kgshankar527)**  
 📧 `gkatara220@gmail.com`
 
+[![Live Demo](https://img.shields.io/badge/Open%20App-Live%20Demo-e11d48?style=for-the-badge)](https://ais-pre-g32eay24bxp24uwdepz4gt-1042779978004.asia-southeast1.run.app)
 [![GitHub](https://img.shields.io/badge/GitHub-Vp--Attendance--Card-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/kgshankar527/Vp-Attendance-Card-)
 [![Instagram](https://img.shields.io/badge/Instagram-Follow-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://Kgshanker.page.link/1Crm)
 [![YouTube](https://img.shields.io/badge/YouTube-Subscribe-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://yt.openinapp.co/exl2r)
