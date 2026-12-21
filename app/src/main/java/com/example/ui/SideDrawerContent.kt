@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.SwitchAccount
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.DropdownMenu
@@ -119,6 +120,7 @@ fun SideDrawerContent(
     onOpenReport: () -> Unit,
     onShareWhatsApp: () -> Unit,
     onSignOut: () -> Unit,
+    onSwitchAccount: () -> Unit,
     onDrivePrimaryClick: () -> Unit,
     onDriveRestoreClick: () -> Unit,
     onDriveDisableClick: () -> Unit,
@@ -403,32 +405,51 @@ fun SideDrawerContent(
                 shape = RoundedCornerShape(6.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.CloudDone,
-                        contentDescription = null,
-                        tint = if (state.isSynced) StatusPresentGreen else ActionDriveBlue,
-                        modifier = Modifier.size(16.dp)
-                    )
+                Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CloudDone,
+                            contentDescription = null,
+                            tint = if (state.isSynced) StatusPresentGreen else ActionDriveBlue,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = if (state.isSynced) "$userEmail — Cloud से synced" else "$userEmail — जुड़ रहा है…",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = SlateNavy
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = if (state.isSynced) "$userEmail — Cloud से synced" else "$userEmail — जुड़ रहा है…",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = SlateNavy
+                        text = stringResource(R.string.cloud_privacy_note),
+                        fontSize = 9.5.sp,
+                        color = Color(0xFF495057)
                     )
                 }
             }
-            RaisedPillButton(
-                icon = Icons.AutoMirrored.Filled.Logout,
-                label = stringResource(R.string.sign_out_cta),
-                bgColor = ActionSignOutAmber,
-                onClick = onSignOut,
-                modifier = Modifier.fillMaxWidth().testTag("drawer_sign_out_button")
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                RaisedPillButton(
+                    icon = Icons.Default.SwitchAccount,
+                    label = stringResource(R.string.btn_switch_account),
+                    bgColor = ActionDriveBlue,
+                    onClick = onSwitchAccount,
+                    modifier = Modifier.weight(1f).testTag("drawer_switch_account_button")
+                )
+                RaisedPillButton(
+                    icon = Icons.AutoMirrored.Filled.Logout,
+                    label = stringResource(R.string.sign_out_cta),
+                    bgColor = ActionSignOutAmber,
+                    onClick = onSignOut,
+                    modifier = Modifier.weight(1f).testTag("drawer_sign_out_button")
+                )
+            }
         }
 
         // 4. 3-Month Data & Google Drive Auto Backup

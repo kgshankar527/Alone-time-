@@ -1,5 +1,6 @@
 package com.example.data
 
+import android.accounts.Account
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -51,11 +52,14 @@ class GoogleDriveBackupService(private val context: Context) {
 
     private val driveScope = Scope("https://www.googleapis.com/auth/drive.file")
 
-    suspend fun requestDriveAccess(): DriveAuthOutcome = withContext(Dispatchers.IO) {
+    suspend fun requestDriveAccess(accountEmail: String? = null): DriveAuthOutcome = withContext(Dispatchers.IO) {
         try {
-            val request = AuthorizationRequest.builder()
+            val builder = AuthorizationRequest.builder()
                 .setRequestedScopes(listOf(driveScope))
-                .build()
+            if (!accountEmail.isNullOrBlank() && accountEmail.contains("@")) {
+                builder.setAccount(Account(accountEmail.trim(), "com.google"))
+            }
+            val request = builder.build()
             val result = Identity.getAuthorizationClient(context)
                 .authorize(request)
                 .await()

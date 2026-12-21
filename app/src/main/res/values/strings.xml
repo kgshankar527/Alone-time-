@@ -3,6 +3,9 @@
     <string name="app_tagline">डिजिटल हाज़िरी कार्ड, सैलरी शीट, Google Sync और Drive Auto Backup</string>
     <string name="sign_in_google_cta">Google / Gmail से लॉगिन करें</string>
     <string name="sign_out_cta">लॉग आउट</string>
+    <string name="btn_switch_account">खाता बदलें</string>
+    <string name="cloud_privacy_note">इस Gmail का डेटा अलग और पूरी तरह निजी है।</string>
+    <string name="auth_multi_user_note">हर Gmail का डेटा अलग और निजी सेव होता है • कोई भी उपयोग कर सकता है</string>
     <string name="company_name_hint">कंपनी का नाम लिखें</string>
     <string name="company_addr_hint">कंपनी का पता लिखें</string>
     <string name="badge_pro">PRO</string>

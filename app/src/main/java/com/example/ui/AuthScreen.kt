@@ -68,6 +68,8 @@ import com.example.ui.theme.StatusPresentGreen
 
 @Composable
 fun AuthScreen(
+    autoOpenAccountPicker: Boolean = false,
+    onPickerLaunched: () -> Unit = {},
     onAuthSuccess: () -> Unit
 ) {
     val context = LocalContext.current
@@ -75,22 +77,44 @@ fun AuthScreen(
     val credentialManager = remember { CredentialManager.create(context) }
 
     var isLoading by remember { mutableStateOf(false) }
-    var checkingAuto by remember { mutableStateOf(true) }
+    var checkingAuto by remember { mutableStateOf(!autoOpenAccountPicker) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
-        attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            onAuthSuccess = {
-                checkingAuto = false
-                onAuthSuccess()
-            },
-            onUnauthenticated = {
-                checkingAuto = false
-            },
-            scope = scope
-        )
+    LaunchedEffect(autoOpenAccountPicker) {
+        if (autoOpenAccountPicker) {
+            onPickerLaunched()
+            checkingAuto = false
+            isLoading = true
+            onGoogleSignInClicked(
+                context = context,
+                credentialManager = credentialManager,
+                onAuthSuccess = {
+                    isLoading = false
+                    onAuthSuccess()
+                },
+                onAuthError = { msg ->
+                    isLoading = false
+                    errorMessage = msg
+                },
+                scope = scope,
+                onAuthCancelled = {
+                    isLoading = false
+                }
+            )
+        } else {
+            attemptAutoSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                onAuthSuccess = {
+                    checkingAuto = false
+                    onAuthSuccess()
+                },
+                onUnauthenticated = {
+                    checkingAuto = false
+                },
+                scope = scope
+            )
+        }
     }
 
     Box(
@@ -227,7 +251,7 @@ fun AuthScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "3 महीने का डेटा सक्रिय रखा जाता है • निजी व सुरक्षित",
+                    text = stringResource(R.string.auth_multi_user_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MutedText,
                     textAlign = TextAlign.Center

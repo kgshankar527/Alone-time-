@@ -497,7 +497,7 @@ class AttendanceViewModel(
                     driveStatusText = "Google Drive से कनेक्ट हो रहा है…"
                 )
             }
-            when (val outcome = driveService.requestDriveAccess()) {
+            when (val outcome = driveService.requestDriveAccess(userEmail)) {
                 is DriveAuthOutcome.Authorized -> {
                     cachedDriveToken = outcome.accessToken
                     _uiState.update { it.copy(driveAuthorized = true) }
@@ -756,4 +756,12 @@ class AttendanceViewModel(
     }
 
     fun getDisplayEmail(): String = userEmail
+
+    override fun onCleared() {
+        cachedDriveToken = null
+        profileSaveJob?.cancel()
+        recordSaveJob?.cancel()
+        driveAutoBackupJob?.cancel()
+        super.onCleared()
+    }
 }

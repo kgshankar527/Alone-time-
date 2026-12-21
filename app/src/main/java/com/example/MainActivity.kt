@@ -89,15 +89,21 @@ private fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
 private fun AppNavigation(auth: FirebaseAuth = Firebase.auth) {
     val currentUser by auth.authStateFlow()
         .collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    var openAccountPickerAfterSignOut by remember { mutableStateOf(false) }
     val user = currentUser
 
     if (user == null) {
-        AuthScreen(onAuthSuccess = { /* AuthStateListener updates state automatically */ })
+        AuthScreen(
+            autoOpenAccountPicker = openAccountPickerAfterSignOut,
+            onPickerLaunched = { openAccountPickerAfterSignOut = false },
+            onAuthSuccess = { /* AuthStateListener updates state automatically */ }
+        )
     } else {
         key(user.uid) {
             AttendanceWorkspace(
                 currentUserId = user.uid,
-                userEmail = user.email ?: "Google User"
+                userEmail = user.email ?: "Google User",
+                onRequestSwitchAccount = { openAccountPickerAfterSignOut = true }
             )
         }
     }
@@ -106,7 +112,8 @@ private fun AppNavigation(auth: FirebaseAuth = Firebase.auth) {
 @Composable
 private fun AttendanceWorkspace(
     currentUserId: String,
-    userEmail: String
+    userEmail: String,
+    onRequestSwitchAccount: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -263,6 +270,13 @@ private fun AttendanceWorkspace(
                 onSignOut = {
                     scope.launch {
                         drawerState.close()
+                        signOutGoogle(credentialManager, scope)
+                    }
+                },
+                onSwitchAccount = {
+                    scope.launch {
+                        drawerState.close()
+                        onRequestSwitchAccount()
                         signOutGoogle(credentialManager, scope)
                     }
                 },
