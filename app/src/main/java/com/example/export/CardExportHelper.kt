@@ -1,5 +1,6 @@
 package com.example.export
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -23,6 +24,8 @@ import com.example.data.AttendanceRecord
 import com.example.data.CompanyProfile
 import com.example.data.DayAttendance
 import com.example.data.Worker
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 
@@ -50,21 +53,11 @@ object CardExportHelper {
             "${context.packageName}.fileprovider",
             imageFile
         )
-        val summary = AttendanceCalculations.calculateSummary(record)
-        val textSummary = buildString {
-            append(profile.companyName.ifBlank { "Attendance Card" })
-            append("\nWorker: ${worker.name.ifBlank { "Worker" }}")
-            if (worker.card.isNotBlank()) append(" (ID: ${worker.card})")
-            append("\nMonth: ${AttendanceCalculations.formatMonthLabel(monthKey, full = true)}")
-            append("\nP: ${summary.present} | ½: ${summary.half} | A: ${summary.absent} | OT: ${AttendanceCalculations.formatNumber(summary.totalHours)}")
-            append("\nGross: ${AttendanceCalculations.formatInr(summary.grossPay)} | उपादेयता: ${AttendanceCalculations.formatInr(summary.totalUpad)}")
-            append("\nNet Salary: ${AttendanceCalculations.formatInr(summary.netSalary)}")
-        }
-
+        val clip = ClipData.newRawUri("Attendance Card", uri)
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TEXT, textSummary)
+            clipData = clip
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             // Prefer WhatsApp if installed; fall back to standard share chooser
             setPackage("com.whatsapp")
@@ -76,24 +69,51 @@ object CardExportHelper {
                 Intent(Intent.ACTION_SEND).apply {
                     type = "image/png"
                     putExtra(Intent.EXTRA_STREAM, uri)
-                    putExtra(Intent.EXTRA_TEXT, textSummary)
+                    clipData = clip
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 },
-                "Attendance Card Share करें"
+                "Attendance Card Photo Share करें"
             )
         }
         context.startActivity(chooser)
     }
 
-    fun shareAppLink(context: Context) {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(
-                Intent.EXTRA_TEXT,
-                "Attendance Card — डिजिटल हाज़िरी कार्ड, मासिक सैलरी शीट, Google Login Sync और Drive Auto Backup ऐप।"
+    suspend fun shareAppApk(context: Context): Result<Unit> {
+        return try {
+            val apkFile = withContext(Dispatchers.IO) {
+                val sourceApk = File(context.applicationInfo.sourceDir)
+                val sharedDir = File(context.cacheDir, "shared").apply { mkdirs() }
+                val destApk = File(sharedDir, "Attendance_Card.apk")
+                val needsCopy = !destApk.exists() ||
+                    destApk.length() != sourceApk.length() ||
+                    sourceApk.lastModified() > destApk.lastModified()
+                if (needsCopy) {
+                    sourceApk.inputStream().use { input ->
+                        destApk.outputStream().use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                }
+                destApk
+            }
+
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                apkFile
             )
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/vnd.android.package-archive"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = ClipData.newRawUri("Attendance_Card.apk", uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val chooser = Intent.createChooser(sendIntent, "APK Share करें")
+            context.startActivity(chooser)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
         }
-        context.startActivity(Intent.createChooser(intent, "App Share करें"))
     }
 
     fun printAttendanceCardPdf(

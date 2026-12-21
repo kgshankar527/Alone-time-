@@ -607,7 +607,7 @@ fun SideDrawerContent(
                 )
                 RaisedPillButton(
                     icon = Icons.Default.Share,
-                    label = "Share App",
+                    label = stringResource(R.string.btn_share_app),
                     bgColor = ActionShareTeal,
                     onClick = onShareApp,
                     modifier = Modifier.weight(1f)

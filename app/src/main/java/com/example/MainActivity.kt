@@ -293,7 +293,15 @@ private fun AttendanceWorkspace(
                         scope.launch { snackbarHostState.showSnackbar("लिंक खुल नहीं सका") }
                     }
                 },
-                onShareApp = { CardExportHelper.shareAppLink(context) }
+                onShareApp = {
+                    scope.launch {
+                        drawerState.close()
+                        CardExportHelper.shareAppApk(context)
+                            .onFailure { e ->
+                                snackbarHostState.showSnackbar("APK शेयर करने में त्रुटि: ${e.localizedMessage ?: "दोबारा प्रयास करें"}")
+                            }
+                    }
+                }
             )
         }
     ) {

@@ -45,7 +45,7 @@
     <string name="btn_show_calc">Show Calc</string>
     <string name="btn_print_pdf">Print / PDF</string>
     <string name="btn_all_report">All Report</string>
-    <string name="btn_whatsapp_summary">WhatsApp Summary &amp; Photo</string>
+    <string name="btn_whatsapp_summary">WhatsApp Photo</string>
     <string name="btn_drive_enable">Google Drive Auto Backup चालू करें</string>
     <string name="btn_drive_backup_now">Drive पर अभी Backup करें</string>
     <string name="btn_drive_restore">Drive से Restore करें</string>
@@ -59,7 +59,7 @@
     <string name="btn_save">सेव करें</string>
     <string name="btn_back">Back</string>
     <string name="btn_pdf">PDF</string>
-    <string name="btn_share_app">App Share करें</string>
+    <string name="btn_share_app">Share APK</string>
     <string name="conflict_title">डेटा में टकराव</string>
     <string name="conflict_apply">चुने गए बदलाव लागू करें</string>
     <string name="cd_open_menu">Menu &amp; Settings</string>
