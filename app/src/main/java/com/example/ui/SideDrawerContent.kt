@@ -35,8 +35,11 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Print
@@ -72,6 +75,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.AppLockConfig
 import com.example.data.AttendanceCalculations
 import com.example.ui.theme.ActionAddGreen
 import com.example.ui.theme.ActionBackupForest
@@ -127,6 +131,13 @@ fun SideDrawerContent(
     onExportBackupJson: () -> Unit,
     onImportBackupJson: () -> Unit,
     onResetMonth: () -> Unit,
+    appLockConfig: AppLockConfig,
+    biometricAvailable: Boolean,
+    onEnableAppLock: () -> Unit,
+    onDisableAppLock: () -> Unit,
+    onChangeAppLockPin: () -> Unit,
+    onToggleAppLockBiometric: () -> Unit,
+    onLockAppNow: () -> Unit,
     onOpenUrl: (String) -> Unit,
     onShareApp: () -> Unit
 ) {
@@ -573,7 +584,80 @@ fun SideDrawerContent(
             )
         }
 
-        // 5. Links & Channels
+        // 5. Optional App Lock (OFF by default)
+        DrawerSectionCard(title = "🔒 ${stringResource(R.string.sec_app_lock)}") {
+            Surface(
+                color = Color(0xFFEEF2F6),
+                shape = RoundedCornerShape(6.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                val statusLabel = when {
+                    !appLockConfig.enabled -> stringResource(R.string.label_lock_off)
+                    appLockConfig.biometricEnabled && biometricAvailable -> stringResource(R.string.label_lock_on_bio)
+                    else -> stringResource(R.string.label_lock_on_pin)
+                }
+                Text(
+                    text = statusLabel,
+                    fontSize = 10.sp,
+                    color = if (appLockConfig.enabled) StatusPresentGreen else Color(0xFF495057),
+                    fontWeight = if (appLockConfig.enabled) FontWeight.SemiBold else FontWeight.Normal,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                )
+            }
+
+            if (!appLockConfig.enabled) {
+                RaisedPillButton(
+                    icon = Icons.Default.Lock,
+                    label = stringResource(R.string.btn_lock_enable),
+                    bgColor = SlateNavy,
+                    onClick = onEnableAppLock,
+                    modifier = Modifier.fillMaxWidth().testTag("drawer_enable_lock_button")
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    RaisedPillButton(
+                        icon = Icons.Default.Edit,
+                        label = stringResource(R.string.btn_lock_change_pin),
+                        bgColor = ActionEditBlue,
+                        onClick = onChangeAppLockPin,
+                        modifier = Modifier.weight(1f).testTag("drawer_change_pin_button")
+                    )
+                    RaisedPillButton(
+                        icon = Icons.Default.LockOpen,
+                        label = stringResource(R.string.btn_lock_disable),
+                        bgColor = ActionDeleteRed,
+                        onClick = onDisableAppLock,
+                        modifier = Modifier.weight(1f).testTag("drawer_disable_lock_button")
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (biometricAvailable) {
+                        RaisedPillButton(
+                            icon = Icons.Default.Fingerprint,
+                            label = if (appLockConfig.biometricEnabled) "Fingerprint: ON" else "Fingerprint: OFF",
+                            bgColor = if (appLockConfig.biometricEnabled) ActionDriveActiveGreen else Color(0xFF64748B),
+                            onClick = onToggleAppLockBiometric,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    RaisedPillButton(
+                        icon = Icons.Default.Lock,
+                        label = stringResource(R.string.btn_lock_now),
+                        bgColor = SlateNavy,
+                        onClick = onLockAppNow,
+                        modifier = Modifier.weight(if (biometricAvailable) 0.85f else 1f)
+                    )
+                }
+            }
+        }
+
+        // 6. Links & Channels
         DrawerSectionCard(title = "🔗 ${stringResource(R.string.sec_links_channels)}") {
             Row(
                 modifier = Modifier.fillMaxWidth(),

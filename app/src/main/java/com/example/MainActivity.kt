@@ -4,7 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -23,9 +23,11 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,15 +36,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.credentials.CredentialManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.data.AppLockConfig
+import com.example.data.AppLockManager
 import com.example.data.AttendanceRepository
 import com.example.data.GoogleDriveBackupService
 import com.example.data.signOutGoogle
 import com.example.export.CardExportHelper
+import com.example.ui.AppLockScreen
 import com.example.ui.AttendanceCardScreen
 import com.example.ui.AttendanceViewModel
 import com.example.ui.AuthScreen
@@ -51,8 +59,10 @@ import com.example.ui.ConfirmActionDialog
 import com.example.ui.ConflictResolutionDialog
 import com.example.ui.MonthlyReportScreen
 import com.example.ui.PendingDriveAction
+import com.example.ui.SetAppLockPinDialog
 import com.example.ui.SideDrawerContent
 import com.example.ui.SignatureEditorDialog
+import com.example.ui.VerifyPinDialog
 import com.example.ui.WorkerEditorDialog
 import com.example.ui.theme.AttendanceCardTheme
 import com.google.firebase.Firebase
@@ -65,7 +75,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -85,12 +95,83 @@ private fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
     awaitClose { removeAuthStateListener(listener) }
 }
 
+private enum class LockVerifyAction {
+    NONE, DISABLE_LOCK, CHANGE_PIN
+}
+
 @Composable
 private fun AppNavigation(auth: FirebaseAuth = Firebase.auth) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val credentialManager = remember { CredentialManager.create(context) }
+    val appLockManager = remember { AppLockManager(context.applicationContext) }
+    val biometricAvailable = remember { appLockManager.isBiometricAvailable() }
+    val lockConfig by appLockManager.configFlow.collectAsStateWithLifecycle(initialValue = AppLockConfig())
+
+    var isAppUnlocked by remember { mutableStateOf(false) }
+    var lastBackgroundAtMs by remember { mutableLongStateOf(0L) }
+    var initializedUnlockState by remember { mutableStateOf(false) }
+
+    LaunchedEffect(lockConfig.isLoaded, lockConfig.enabled) {
+        if (!lockConfig.isLoaded) return@LaunchedEffect
+        if (!lockConfig.enabled) {
+            isAppUnlocked = true
+            initializedUnlockState = true
+        } else if (!initializedUnlockState) {
+            isAppUnlocked = false
+            initializedUnlockState = true
+        }
+    }
+
+    // Re-lock after returning from background for more than 30 seconds (avoids locking during brief Share/PDF/Drive sheets)
+    DisposableEffect(lifecycleOwner, lockConfig.enabled) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    lastBackgroundAtMs = System.currentTimeMillis()
+                }
+                Lifecycle.Event.ON_START -> {
+                    val elapsed = System.currentTimeMillis() - lastBackgroundAtMs
+                    if (lockConfig.enabled && lastBackgroundAtMs > 0L && elapsed > 30_000L) {
+                        isAppUnlocked = false
+                    }
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val currentUser by auth.authStateFlow()
         .collectAsStateWithLifecycle(initialValue = auth.currentUser)
     var openAccountPickerAfterSignOut by remember { mutableStateOf(false) }
     val user = currentUser
+
+    if (!lockConfig.isLoaded) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    if (lockConfig.enabled && !isAppUnlocked) {
+        AppLockScreen(
+            biometricEnabled = lockConfig.biometricEnabled,
+            biometricAvailable = biometricAvailable,
+            onVerifyPin = { pin -> appLockManager.verifyPin(pin) },
+            onUnlocked = { isAppUnlocked = true },
+            onForgotPinResetAndLogout = {
+                scope.launch {
+                    appLockManager.disableLock()
+                    isAppUnlocked = true
+                    signOutGoogle(credentialManager, scope)
+                }
+            }
+        )
+        return
+    }
 
     if (user == null) {
         AuthScreen(
@@ -103,7 +184,11 @@ private fun AppNavigation(auth: FirebaseAuth = Firebase.auth) {
             AttendanceWorkspace(
                 currentUserId = user.uid,
                 userEmail = user.email ?: "Google User",
-                onRequestSwitchAccount = { openAccountPickerAfterSignOut = true }
+                onRequestSwitchAccount = { openAccountPickerAfterSignOut = true },
+                appLockManager = appLockManager,
+                lockConfig = lockConfig,
+                biometricAvailable = biometricAvailable,
+                onLockNow = { isAppUnlocked = false }
             )
         }
     }
@@ -113,7 +198,11 @@ private fun AppNavigation(auth: FirebaseAuth = Firebase.auth) {
 private fun AttendanceWorkspace(
     currentUserId: String,
     userEmail: String,
-    onRequestSwitchAccount: () -> Unit
+    onRequestSwitchAccount: () -> Unit,
+    appLockManager: AppLockManager,
+    lockConfig: AppLockConfig,
+    biometricAvailable: Boolean,
+    onLockNow: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -150,6 +239,8 @@ private fun AttendanceWorkspace(
     var showResetMonthConfirm by remember { mutableStateOf(false) }
     var showWorkerSignDialog by remember { mutableStateOf(false) }
     var showAuthSignDialog by remember { mutableStateOf(false) }
+    var showSetPinDialog by remember { mutableStateOf(false) }
+    var lockVerifyAction by remember { mutableStateOf(LockVerifyAction.NONE) }
 
     // Google Drive OAuth Consent Launcher
     val driveConsentLauncher = rememberLauncherForActivityResult(
@@ -286,6 +377,35 @@ private fun AttendanceWorkspace(
                 onExportBackupJson = { exportJsonLauncher.launch(viewModel.suggestedBackupFileName()) },
                 onImportBackupJson = { importJsonLauncher.launch(arrayOf("application/json", "*/*")) },
                 onResetMonth = { showResetMonthConfirm = true },
+                appLockConfig = lockConfig,
+                biometricAvailable = biometricAvailable,
+                onEnableAppLock = {
+                    scope.launch { drawerState.close() }
+                    showSetPinDialog = true
+                },
+                onDisableAppLock = {
+                    scope.launch { drawerState.close() }
+                    lockVerifyAction = LockVerifyAction.DISABLE_LOCK
+                },
+                onChangeAppLockPin = {
+                    scope.launch { drawerState.close() }
+                    lockVerifyAction = LockVerifyAction.CHANGE_PIN
+                },
+                onToggleAppLockBiometric = {
+                    scope.launch {
+                        val next = !lockConfig.biometricEnabled
+                        appLockManager.setBiometricEnabled(next)
+                        snackbarHostState.showSnackbar(
+                            if (next) "✓ Fingerprint अनलॉक चालू हो गया" else "Fingerprint अनलॉक बंद कर दिया गया"
+                        )
+                    }
+                },
+                onLockAppNow = {
+                    scope.launch {
+                        drawerState.close()
+                        onLockNow()
+                    }
+                },
                 onOpenUrl = { url ->
                     try {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -457,6 +577,49 @@ private fun AttendanceWorkspace(
             onChoiceChange = { key, choice -> viewModel.updateConflictChoice(key, choice) },
             onApply = { viewModel.applyPendingRestore() },
             onDismiss = { viewModel.dismissPendingRestore() }
+        )
+    }
+
+    if (showSetPinDialog) {
+        SetAppLockPinDialog(
+            title = if (lockConfig.enabled) "नया PIN सेट करें" else "ऐप लॉक चालू करें (वैकल्पिक)",
+            biometricAvailable = biometricAvailable,
+            initialBiometric = lockConfig.enabled && lockConfig.biometricEnabled,
+            onDismiss = { showSetPinDialog = false },
+            onSave = { pin, useBio ->
+                showSetPinDialog = false
+                scope.launch {
+                    appLockManager.enableOrUpdatePin(pin, useBio)
+                    snackbarHostState.showSnackbar("✓ ऐप लॉक चालू हो गया")
+                }
+            }
+        )
+    }
+
+    if (lockVerifyAction != LockVerifyAction.NONE) {
+        val action = lockVerifyAction
+        VerifyPinDialog(
+            title = if (action == LockVerifyAction.DISABLE_LOCK) "ऐप लॉक बंद करें?" else "PIN बदलें",
+            message = if (action == LockVerifyAction.DISABLE_LOCK) {
+                "लॉक बंद करने के लिए वर्तमान PIN या Fingerprint से पुष्टि करें।"
+            } else {
+                "नया PIN बनाने से पहले वर्तमान PIN या Fingerprint से पुष्टि करें।"
+            },
+            confirmLabel = if (action == LockVerifyAction.DISABLE_LOCK) "बंद करें" else "आगे बढ़ें",
+            biometricAllowed = lockConfig.biometricEnabled && biometricAvailable,
+            onVerifyPin = { pin -> appLockManager.verifyPin(pin) },
+            onDismiss = { lockVerifyAction = LockVerifyAction.NONE },
+            onVerified = {
+                lockVerifyAction = LockVerifyAction.NONE
+                if (action == LockVerifyAction.DISABLE_LOCK) {
+                    scope.launch {
+                        appLockManager.disableLock()
+                        snackbarHostState.showSnackbar("✓ ऐप लॉक बंद कर दिया गया")
+                    }
+                } else {
+                    showSetPinDialog = true
+                }
+            }
         )
     }
 }

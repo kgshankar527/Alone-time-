@@ -14,7 +14,15 @@
     <string name="sec_card_controls">कार्ड नियंत्रण</string>
     <string name="sec_cloud_sync">GMAIL अकाउंट और CLOUD SYNC</string>
     <string name="sec_drive_backup">3-महीने का डेटा और DRIVE</string>
+    <string name="sec_app_lock">ऐप लॉक (वैकल्पिक)</string>
     <string name="sec_links_channels">लिंक्स और चैनल्स</string>
+    <string name="btn_lock_enable">लॉक चालू करें</string>
+    <string name="btn_lock_disable">लॉक बंद करें</string>
+    <string name="btn_lock_change_pin">PIN बदलें</string>
+    <string name="btn_lock_now">अभी लॉक करें</string>
+    <string name="label_lock_off">बंद है — बिना लॉक के भी उपयोग कर सकते हैं।</string>
+    <string name="label_lock_on_pin">चालू है (4-अंक PIN सुरक्षा)</string>
+    <string name="label_lock_on_bio">चालू है (PIN + Fingerprint सुरक्षा)</string>
     <string name="label_name">Name:</string>
     <string name="label_id">ID:</string>
     <string name="label_address">Address:</string>
