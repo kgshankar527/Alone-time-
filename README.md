@@ -30,7 +30,7 @@
 
 <br />
 
-[![GitHub Actions](https://github.com/kgshankar527/Vp-Attendance-Card-/actions/workflows/build-apk.yml/badge.svg)](https://github.com/kgshankar527/Vp-Attendance-Card-/actions/workflows/build-apk.yml)
+[[![GitHub Actions](https://github.com/kgshankar527/Alone-time-/actions/workflows/build-apk.yml/badge.svg)](https://github.com/kgshankar527/Alone-time-/actions/workflows/build-apk.yml)
 ![Owner](https://img.shields.io/badge/Owner-Gauri%20Shankar%20Katara-b03060?style=flat-square&logo=github&logoColor=white)
 
 </div>
