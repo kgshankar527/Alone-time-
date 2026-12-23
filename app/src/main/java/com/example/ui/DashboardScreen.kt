@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,12 +30,15 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -67,7 +71,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.AttendanceCalculations
+import com.example.data.AttendanceRecord
 import com.example.data.DayAttendance
+import com.example.data.Worker
 import com.example.ui.theme.ActionAddGreen
 import com.example.ui.theme.ActionDriveBlue
 import com.example.ui.theme.ActionReportTeal
@@ -127,6 +133,13 @@ fun DashboardScreen(
     val currentMonthKey = remember { AttendanceCalculations.currentMonthKey() }
     val isCurrentMonth = state.selectedMonth == currentMonthKey
     val todayDay = remember { Calendar.getInstance().get(Calendar.DAY_OF_MONTH) }
+    val greeting = remember {
+        when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+            in 5..11 -> "Good Morning"
+            in 12..16 -> "Good Afternoon"
+            else -> "Good Evening"
+        }
+    }
     var selectedCalendarDay by remember(state.selectedMonth, isCurrentMonth) {
         mutableIntStateOf(if (isCurrentMonth) todayDay else 1)
     }
@@ -172,7 +185,6 @@ fun DashboardScreen(
         sumNet += m.net
     }
 
-    // Today's live status counts across all workers when viewing current month
     val todayCounts = remember(state.workers, recordMap, state.selectedMonth, todayDay, isCurrentMonth) {
         var p = 0
         var h = 0
@@ -202,6 +214,11 @@ fun DashboardScreen(
     val maxWorkerNet = remember(metrics) {
         metrics.maxOfOrNull { it.net.coerceAtLeast(0L) }?.coerceAtLeast(1L) ?: 1L
     }
+    val netShareFraction = if (sumGross > 0L) {
+        (sumNet.coerceAtLeast(0L).toFloat() / sumGross.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
 
     val fullMonth = AttendanceCalculations.formatMonthLabel(state.selectedMonth, full = true)
     val companyTitle = state.profile.companyName.ifBlank { stringResource(R.string.app_name) }
@@ -209,7 +226,7 @@ fun DashboardScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFFF1F5F9)),
+            .background(Color(0xFFEEF2F6)),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
@@ -217,68 +234,81 @@ fun DashboardScreen(
                 .fillMaxSize()
                 .widthIn(max = 840.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp)
+                .padding(bottom = 26.dp)
         ) {
-            // ── 1. Unified Gradient Hero Header ──
+            // ── 1. Curved Atmospheric Gradient Hero Header ──
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(DrawerBlueTop, SlateNavy, DrawerBlueBottom)
+                            colors = listOf(Color(0xFF0F294A), DrawerBlueTop, SlateNavy)
                         )
                     )
                     .drawBehind {
+                        // Top-right warm rose orb
                         drawCircle(
                             brush = Brush.radialGradient(
-                                colors = listOf(BrandRose.copy(alpha = 0.28f), Color.Transparent),
-                                center = Offset(size.width * 0.92f, size.height * 0.12f),
+                                colors = listOf(BrandRose.copy(alpha = 0.36f), Color.Transparent),
+                                center = Offset(size.width * 0.94f, size.height * 0.08f),
+                                radius = size.width * 0.62f
+                            ),
+                            center = Offset(size.width * 0.94f, size.height * 0.08f),
+                            radius = size.width * 0.62f
+                        )
+                        // Bottom-left glowing cyan orb
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color(0xFF38BDF8).copy(alpha = 0.24f), Color.Transparent),
+                                center = Offset(size.width * 0.06f, size.height * 0.90f),
                                 radius = size.width * 0.56f
                             ),
-                            center = Offset(size.width * 0.92f, size.height * 0.12f),
+                            center = Offset(size.width * 0.06f, size.height * 0.90f),
                             radius = size.width * 0.56f
                         )
+                        // Subtle mid-right soft violet shimmer
                         drawCircle(
                             brush = Brush.radialGradient(
-                                colors = listOf(Color(0xFF60A5FA).copy(alpha = 0.18f), Color.Transparent),
-                                center = Offset(size.width * 0.08f, size.height * 0.88f),
-                                radius = size.width * 0.50f
+                                colors = listOf(Color(0xFF818CF8).copy(alpha = 0.14f), Color.Transparent),
+                                center = Offset(size.width * 0.68f, size.height * 0.72f),
+                                radius = size.width * 0.42f
                             ),
-                            center = Offset(size.width * 0.08f, size.height * 0.88f),
-                            radius = size.width * 0.50f
+                            center = Offset(size.width * 0.68f, size.height * 0.72f),
+                            radius = size.width * 0.42f
                         )
                     }
-                    .padding(bottom = 16.dp)
+                    .padding(bottom = 44.dp)
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    // Top bar
+                    // Top Greeting & Action Bar
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 4.dp),
+                            .padding(start = 12.dp, end = 6.dp, top = 10.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (isHomeScreen) {
                             Box(
                                 modifier = Modifier
-                                    .padding(start = 8.dp)
-                                    .size(38.dp)
-                                    .clip(RoundedCornerShape(11.dp))
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(13.dp))
                                     .background(
                                         Brush.linearGradient(
-                                            listOf(BrandRose, Color(0xFFD9467A))
+                                            listOf(BrandRose, Color(0xFFEC4899))
                                         )
-                                    ),
+                                    )
+                                    .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(13.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Dashboard,
                                     contentDescription = "Dashboard",
                                     tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(21.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
                         } else {
                             IconButton(
                                 onClick = onBack,
@@ -302,34 +332,37 @@ fun DashboardScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.width(6.dp))
-
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Dashboard",
-                                color = Color.White,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
+                                text = "$greeting 👋",
+                                color = Color.White.copy(alpha = 0.78f),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
                                 maxLines = 1
                             )
                             Text(
                                 text = companyTitle,
-                                color = Color.White.copy(alpha = 0.72f),
-                                fontSize = 11.sp,
+                                color = Color.White,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
 
-                        // Profile Avatar shortcut
+                        // Circular Google Profile Avatar
                         IconButton(
                             onClick = onOpenSettings,
                             modifier = Modifier.testTag("dashboard_profile_button")
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(34.dp)
-                                    .border(1.5.dp, Color(0xFFFDA4AF), CircleShape)
+                                    .size(36.dp)
+                                    .border(
+                                        1.8.dp,
+                                        Brush.linearGradient(listOf(Color(0xFFFDA4AF), Color.White)),
+                                        CircleShape
+                                    )
                                     .padding(2.dp),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -337,59 +370,110 @@ fun DashboardScreen(
                                     photoUrl = userPhotoUrl,
                                     email = userEmail,
                                     isGuest = state.isGuestMode,
-                                    sizeDp = 30.dp
+                                    sizeDp = 31.dp
                                 )
                             }
                         }
 
-                        // Menu shortcut
+                        // Frosted Menu Button
                         IconButton(
                             onClick = onOpenMenu,
                             modifier = Modifier.testTag("dashboard_menu_button")
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Menu,
-                                contentDescription = stringResource(R.string.cd_open_menu),
-                                tint = Color.White,
-                                modifier = Modifier.size(22.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color.White.copy(alpha = 0.14f))
+                                    .border(0.75.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(10.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Menu,
+                                    contentDescription = stringResource(R.string.cd_open_menu),
+                                    tint = Color.White,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
                         }
                     }
 
-                    // Month Switcher Glass Pill
-                    Surface(
-                        color = Color.White.copy(alpha = 0.12f),
-                        shape = CircleShape,
-                        border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.22f)),
+                    // Month Switcher + Sync Status Pill Row
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                            .padding(horizontal = 14.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                        Surface(
+                            color = Color.White.copy(alpha = 0.12f),
+                            shape = CircleShape,
+                            border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.22f)),
+                            modifier = Modifier.weight(1f)
                         ) {
-                            IconButton(onClick = { onShiftMonth(-1) }) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                    contentDescription = "Previous Month",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(22.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                IconButton(onClick = { onShiftMonth(-1) }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                        contentDescription = "Previous Month",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Text(
+                                    text = fullMonth,
+                                    color = Color.White,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
                                 )
+                                IconButton(onClick = { onShiftMonth(1) }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = "Next Month",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
-                            Text(
-                                text = fullMonth,
-                                color = Color.White,
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            IconButton(onClick = { onShiftMonth(1) }) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = "Next Month",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(22.dp)
+                        }
+
+                        Surface(
+                            color = Color.White.copy(alpha = 0.12f),
+                            shape = CircleShape,
+                            border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.24f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            when {
+                                                state.isGuestMode -> Color(0xFFFBBF24)
+                                                state.isSynced -> Color(0xFF4ADE80)
+                                                else -> Color(0xFF60A5FA)
+                                            }
+                                        )
+                                )
+                                Text(
+                                    text = when {
+                                        state.isGuestMode -> "Offline"
+                                        state.isSynced -> "Synced"
+                                        else -> "Syncing"
+                                    },
+                                    color = Color.White,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }
@@ -397,11 +481,11 @@ fun DashboardScreen(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    // Executive Payroll Hero Glass Card
+                    // Executive Payroll Glass Summary Card
                     Surface(
-                        color = Color.White.copy(alpha = 0.11f),
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.22f)),
+                        color = Color.White.copy(alpha = 0.10f),
+                        shape = RoundedCornerShape(20.dp),
+                        border = BorderStroke(0.9.dp, Color.White.copy(alpha = 0.22f)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 14.dp)
@@ -409,12 +493,12 @@ fun DashboardScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
+                                verticalAlignment = Alignment.Top,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Column {
@@ -423,66 +507,88 @@ fun DashboardScreen(
                                         color = Color.White.copy(alpha = 0.72f),
                                         fontSize = 9.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.8.sp
+                                        letterSpacing = 1.sp
                                     )
+                                    Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = AttendanceCalculations.formatInr(sumNet),
                                         color = Color.White,
-                                        fontSize = 25.sp,
+                                        fontSize = 28.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontFamily = JetBrainsMono
                                     )
                                 }
-                                Column(
-                                    horizontalAlignment = Alignment.End,
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                Surface(
+                                    color = BrandRose.copy(alpha = 0.28f),
+                                    shape = CircleShape,
+                                    border = BorderStroke(0.8.dp, Color(0xFFFDA4AF).copy(alpha = 0.55f))
                                 ) {
-                                    Surface(
-                                        color = Color.White.copy(alpha = 0.14f),
-                                        shape = CircleShape,
-                                        border = BorderStroke(0.7.dp, Color.White.copy(alpha = 0.24f))
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.5.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(6.5.dp)
-                                                    .clip(CircleShape)
-                                                    .background(
-                                                        when {
-                                                            state.isGuestMode -> Color(0xFFFBBF24)
-                                                            state.isSynced -> Color(0xFF4ADE80)
-                                                            else -> Color(0xFF60A5FA)
-                                                        }
-                                                    )
-                                            )
-                                            Text(
-                                                text = when {
-                                                    state.isGuestMode -> "Offline"
-                                                    state.isSynced -> "Cloud Synced"
-                                                    else -> "Syncing…"
-                                                },
-                                                color = Color.White,
-                                                fontSize = 9.5.sp,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        }
+                                        Icon(
+                                            imageVector = Icons.Default.Groups,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Text(
+                                            text = "${metrics.size} Staff",
+                                            color = Color.White,
+                                            fontSize = 10.5.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
                                     }
-                                    Text(
-                                        text = "${metrics.size} ${if (metrics.size == 1) "Worker" else "Workers"}",
-                                        color = Color(0xFFFDA4AF),
-                                        fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                }
+                            }
+
+                            // Subtle Net vs Advance Visual Spark Bar
+                            if (sumGross > 0L) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFFFCA5A5).copy(alpha = 0.55f))
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(netShareFraction)
+                                                .height(6.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    Brush.horizontalGradient(
+                                                        listOf(Color(0xFF4ADE80), Color(0xFF38BDF8))
+                                                    )
+                                                )
+                                        )
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "Net ${(netShareFraction * 100).toInt()}% of Gross",
+                                            color = Color(0xFF86EFAC),
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = "Advance ${AttendanceCalculations.formatInr(sumUpad)}",
+                                            color = Color(0xFFFCA5A5),
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
                                 }
                             }
 
                             HorizontalDivider(
                                 thickness = 0.7.dp,
-                                color = Color.White.copy(alpha = 0.18f)
+                                color = Color.White.copy(alpha = 0.16f)
                             )
 
                             Row(
@@ -500,69 +606,145 @@ fun DashboardScreen(
                 }
             }
 
-            // Signature rose hairline
-            HorizontalDivider(thickness = 2.dp, color = BrandRose)
+            // ── 2. Overlapping Floating Quick Actions Ribbon ──
+            Surface(
+                color = Color.White,
+                shape = RoundedCornerShape(20.dp),
+                shadowElevation = 8.dp,
+                border = BorderStroke(0.8.dp, Color(0xFFE2E8F0)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp)
+                    .offset(y = (-28).dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FloatingActionChip(
+                        icon = Icons.Default.CreditCard,
+                        label = "Open Card",
+                        gradient = listOf(DrawerBlueTop, ActionDriveBlue),
+                        onClick = onOpenCard,
+                        modifier = Modifier.weight(1f).testTag("dash_open_card_btn")
+                    )
+                    FloatingActionChip(
+                        icon = Icons.Default.BarChart,
+                        label = "All Report",
+                        gradient = listOf(Color(0xFF0F766E), ActionReportTeal),
+                        onClick = onOpenReport,
+                        modifier = Modifier.weight(1f).testTag("dash_all_report_btn")
+                    )
+                    FloatingActionChip(
+                        icon = Icons.Default.PersonAdd,
+                        label = "Add Worker",
+                        gradient = listOf(Color(0xFF15803D), ActionAddGreen),
+                        onClick = onAddWorker,
+                        modifier = Modifier.weight(1f).testTag("dash_add_worker_btn")
+                    )
+                    FloatingActionChip(
+                        icon = Icons.Default.Print,
+                        label = "Export PDF",
+                        gradient = listOf(BrandRose, Color(0xFFE11D48)),
+                        onClick = onExportPdf,
+                        modifier = Modifier.weight(1f).testTag("dash_export_pdf_btn")
+                    )
+                }
+            }
 
-            // ── 2. Body Content ──
+            // ── 3. Main Body Content (shifted cleanly under overlapping bar) ──
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .offset(y = (-14).dp)
+                    .padding(horizontal = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Today's Snapshot OR Selected Month Overview Strip
+                // Today's Live Snapshot Card
                 Surface(
                     color = Color.White,
-                    shape = RoundedCornerShape(16.dp),
-                    shadowElevation = 1.5.dp,
-                    border = BorderStroke(0.85.dp, Color(0xFFE2E8F0)),
+                    shape = RoundedCornerShape(18.dp),
+                    shadowElevation = 2.dp,
+                    border = BorderStroke(0.8.dp, Color(0xFFE2E8F0)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 11.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(horizontal = 13.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Today,
-                                contentDescription = null,
-                                tint = BrandRose,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = if (isCurrentMonth) "TODAY'S ATTENDANCE (DAY $todayDay)" else "MONTH TOTALS",
-                                color = SlateNavy,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 0.7.sp
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(BrandRose.copy(alpha = 0.12f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Today,
+                                        contentDescription = null,
+                                        tint = BrandRose,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                Text(
+                                    text = if (isCurrentMonth) "TODAY'S SNAPSHOT • DAY $todayDay" else "MONTH SUMMARY",
+                                    color = SlateNavy,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 0.7.sp
+                                )
+                            }
+                            if (isCurrentMonth) {
+                                Surface(
+                                    color = StatusPresentGreen.copy(alpha = 0.12f),
+                                    shape = CircleShape
+                                ) {
+                                    Text(
+                                        text = "LIVE",
+                                        color = StatusPresentGreen,
+                                        fontSize = 8.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = 0.6.sp,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
                         }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
                             if (isCurrentMonth) {
-                                SnapshotTile("Present", "${todayCounts[0]}", StatusPresentGreen, Modifier.weight(1f))
-                                SnapshotTile("Half", "${todayCounts[1]}", StatusHalfGold, Modifier.weight(1f))
-                                SnapshotTile("Absent", "${todayCounts[2]}", StatusAbsentRed, Modifier.weight(1f))
-                                SnapshotTile("Unmarked", "${todayCounts[3]}", MutedText, Modifier.weight(1f))
+                                SnapshotTile(Icons.Default.CheckCircle, "Present", "${todayCounts[0]}", StatusPresentGreen, Modifier.weight(1f))
+                                SnapshotTile(Icons.Default.Schedule, "Half", "${todayCounts[1]}", StatusHalfGold, Modifier.weight(1f))
+                                SnapshotTile(Icons.Default.Cancel, "Absent", "${todayCounts[2]}", StatusAbsentRed, Modifier.weight(1f))
+                                SnapshotTile(Icons.Default.Groups, "Pending", "${todayCounts[3]}", MutedText, Modifier.weight(1f))
                             } else {
-                                SnapshotTile("Present", "$sumP", StatusPresentGreen, Modifier.weight(1f))
-                                SnapshotTile("Half", "$sumH", StatusHalfGold, Modifier.weight(1f))
-                                SnapshotTile("Absent", "$sumA", StatusAbsentRed, Modifier.weight(1f))
-                                SnapshotTile("Eff. Days", AttendanceCalculations.formatNumber(sumEff), StatusBlue, Modifier.weight(1f))
+                                SnapshotTile(Icons.Default.CheckCircle, "Present", "$sumP", StatusPresentGreen, Modifier.weight(1f))
+                                SnapshotTile(Icons.Default.Schedule, "Half", "$sumH", StatusHalfGold, Modifier.weight(1f))
+                                SnapshotTile(Icons.Default.Cancel, "Absent", "$sumA", StatusAbsentRed, Modifier.weight(1f))
+                                SnapshotTile(Icons.Default.Today, "Eff. Days", AttendanceCalculations.formatNumber(sumEff), StatusBlue, Modifier.weight(1f))
                             }
                         }
                     }
                 }
 
-                // Interactive Month Calendar Card (Today highlighted in solid green circle)
+                // Interactive Month Calendar Card (Today highlighted in solid emerald green circle)
                 DashboardCalendarCard(
                     monthKey = state.selectedMonth,
                     fullMonthLabel = fullMonth,
@@ -577,53 +759,78 @@ fun DashboardScreen(
                 // Attendance Ratio Donut Chart Card
                 Surface(
                     color = Color.White,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(18.dp),
                     shadowElevation = 2.dp,
-                    border = BorderStroke(0.85.dp, Color(0xFFE2E8F0)),
+                    border = BorderStroke(0.8.dp, Color(0xFFE2E8F0)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                            .padding(horizontal = 14.dp, vertical = 15.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Box(
-                            modifier = Modifier.size(92.dp),
+                            modifier = Modifier.size(100.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Canvas(modifier = Modifier.fillMaxSize()) {
-                                val strokePx = 11.dp.toPx()
+                                val strokePx = 12.dp.toPx()
                                 val arcSize = Size(size.width - strokePx, size.height - strokePx)
                                 val topLeft = Offset(strokePx / 2f, strokePx / 2f)
-                                val stroke = Stroke(width = strokePx, cap = StrokeCap.Butt)
+                                val trackStroke = Stroke(width = strokePx, cap = StrokeCap.Round)
 
-                                if (totalMarked <= 0) {
-                                    drawArc(
-                                        color = Color(0xFFE2E8F0),
-                                        startAngle = 0f,
-                                        sweepAngle = 360f,
-                                        useCenter = false,
-                                        topLeft = topLeft,
-                                        size = arcSize,
-                                        style = stroke
-                                    )
-                                } else {
+                                // Soft background track
+                                drawArc(
+                                    color = Color(0xFFE2E8F0),
+                                    startAngle = 0f,
+                                    sweepAngle = 360f,
+                                    useCenter = false,
+                                    topLeft = topLeft,
+                                    size = arcSize,
+                                    style = trackStroke
+                                )
+
+                                if (totalMarked > 0) {
                                     val pSweep = (sumP.toFloat() / totalMarked) * 360f
                                     val hSweep = (sumH.toFloat() / totalMarked) * 360f
                                     val aSweep = (sumA.toFloat() / totalMarked) * 360f
                                     var angle = -90f
                                     if (pSweep > 0f) {
-                                        drawArc(StatusPresentGreen, angle, pSweep, false, topLeft, arcSize, style = stroke)
+                                        drawArc(
+                                            color = StatusPresentGreen,
+                                            startAngle = angle,
+                                            sweepAngle = pSweep,
+                                            useCenter = false,
+                                            topLeft = topLeft,
+                                            size = arcSize,
+                                            style = Stroke(width = strokePx, cap = StrokeCap.Butt)
+                                        )
                                         angle += pSweep
                                     }
                                     if (hSweep > 0f) {
-                                        drawArc(StatusHalfGold, angle, hSweep, false, topLeft, arcSize, style = stroke)
+                                        drawArc(
+                                            color = StatusHalfGold,
+                                            startAngle = angle,
+                                            sweepAngle = hSweep,
+                                            useCenter = false,
+                                            topLeft = topLeft,
+                                            size = arcSize,
+                                            style = Stroke(width = strokePx, cap = StrokeCap.Butt)
+                                        )
                                         angle += hSweep
                                     }
                                     if (aSweep > 0f) {
-                                        drawArc(StatusAbsentRed, angle, aSweep, false, topLeft, arcSize, style = stroke)
+                                        drawArc(
+                                            color = StatusAbsentRed,
+                                            startAngle = angle,
+                                            sweepAngle = aSweep,
+                                            useCenter = false,
+                                            topLeft = topLeft,
+                                            size = arcSize,
+                                            style = Stroke(width = strokePx, cap = StrokeCap.Butt)
+                                        )
                                     }
                                 }
                             }
@@ -631,7 +838,7 @@ fun DashboardScreen(
                                 Text(
                                     text = "$attendanceRatePct%",
                                     color = InkDark,
-                                    fontSize = 18.sp,
+                                    fontSize = 19.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontFamily = JetBrainsMono
                                 )
@@ -640,30 +847,30 @@ fun DashboardScreen(
                                     color = MutedText,
                                     fontSize = 8.sp,
                                     fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.6.sp
+                                    letterSpacing = 0.8.sp
                                 )
                             }
                         }
 
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
                             Text(
-                                text = "ATTENDANCE OVERVIEW",
+                                text = "ATTENDANCE ANALYTICS",
                                 color = BrandRose,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 0.7.sp
+                                letterSpacing = 0.8.sp
                             )
-                            DonutLegendRow("Present (P)", "$sumP days", StatusPresentGreen)
-                            DonutLegendRow("Half Day (½)", "$sumH days", StatusHalfGold)
-                            DonutLegendRow("Absent (A)", "$sumA days", StatusAbsentRed)
+                            DonutLegendRow("Present (P)", sumP, totalMarked, StatusPresentGreen)
+                            DonutLegendRow("Half Day (½)", sumH, totalMarked, StatusHalfGold)
+                            DonutLegendRow("Absent (A)", sumA, totalMarked, StatusAbsentRed)
                             Text(
                                 text = if (totalMarked > 0) {
-                                    "Total Eff. Days: ${AttendanceCalculations.formatNumber(sumEff)}"
+                                    "Total Eff. Days: ${AttendanceCalculations.formatNumber(sumEff)}d"
                                 } else {
-                                    "Mark attendance on a card to see live analytics."
+                                    "Mark attendance on a card to see live breakdown."
                                 },
                                 color = MutedText,
                                 fontSize = 10.sp
@@ -672,61 +879,7 @@ fun DashboardScreen(
                     }
                 }
 
-                // Quick Actions 2x2 Grid
-                Text(
-                    text = "QUICK ACTIONS",
-                    color = BrandRose,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.8.sp,
-                    modifier = Modifier.padding(start = 4.dp)
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        QuickActionCard(
-                            icon = Icons.Default.CreditCard,
-                            label = "Open Card",
-                            subtitle = "Mark 1–31 sheet",
-                            tint = ActionDriveBlue,
-                            onClick = onOpenCard,
-                            modifier = Modifier.weight(1f).testTag("dash_open_card_btn")
-                        )
-                        QuickActionCard(
-                            icon = Icons.Default.BarChart,
-                            label = "All Report",
-                            subtitle = "Full salary sheet",
-                            tint = ActionReportTeal,
-                            onClick = onOpenReport,
-                            modifier = Modifier.weight(1f).testTag("dash_all_report_btn")
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        QuickActionCard(
-                            icon = Icons.Default.PersonAdd,
-                            label = "Add Worker",
-                            subtitle = "New staff member",
-                            tint = ActionAddGreen,
-                            onClick = onAddWorker,
-                            modifier = Modifier.weight(1f).testTag("dash_add_worker_btn")
-                        )
-                        QuickActionCard(
-                            icon = Icons.Default.Print,
-                            label = "Export PDF",
-                            subtitle = "Monthly summary",
-                            tint = BrandRose,
-                            onClick = onExportPdf,
-                            modifier = Modifier.weight(1f).testTag("dash_export_pdf_btn")
-                        )
-                    }
-                }
-
-                // Workers Overview List
+                // Workers Overview Section Header
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -740,24 +893,35 @@ fun DashboardScreen(
                         letterSpacing = 0.8.sp,
                         modifier = Modifier.padding(start = 4.dp)
                     )
-                    Text(
-                        text = "Tap a worker to open card",
-                        color = MutedText,
-                        fontSize = 10.sp
-                    )
+                    Surface(
+                        color = Color.White,
+                        shape = CircleShape,
+                        border = BorderStroke(0.75.dp, Color(0xFFCBD5E1)),
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable(onClick = onOpenReport)
+                    ) {
+                        Text(
+                            text = "View All →",
+                            color = SlateNavy,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
                 }
 
                 if (metrics.isEmpty()) {
                     Surface(
                         color = Color.White,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(18.dp),
                         border = BorderStroke(0.9.dp, Color(0xFFE2E8F0)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 24.dp, horizontal = 16.dp),
+                                .padding(vertical = 26.dp, horizontal = 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
@@ -765,16 +929,16 @@ fun DashboardScreen(
                                 imageVector = Icons.Default.Groups,
                                 contentDescription = null,
                                 tint = Color(0xFF94A3B8),
-                                modifier = Modifier.size(34.dp)
+                                modifier = Modifier.size(36.dp)
                             )
                             Text(
-                                text = "No workers yet",
+                                text = "No workers added yet",
                                 color = SlateNavy,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Tap 'Add Worker' above to start tracking attendance.",
+                                text = "Tap 'Add Worker' above to start tracking daily attendance.",
                                 color = MutedText,
                                 fontSize = 11.5.sp,
                                 textAlign = TextAlign.Center
@@ -782,7 +946,7 @@ fun DashboardScreen(
                         }
                     }
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         metrics.forEach { w ->
                             DashboardWorkerRowCard(
                                 metric = w,
@@ -793,10 +957,51 @@ fun DashboardScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 DeveloperCreditBadge()
             }
         }
+    }
+}
+
+@Composable
+private fun FloatingActionChip(
+    icon: ImageVector,
+    label: String,
+    gradient: List<Color>,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Brush.linearGradient(gradient)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = Color.White,
+                modifier = Modifier.size(21.dp)
+            )
+        }
+        Text(
+            text = label,
+            color = InkDark,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -833,6 +1038,7 @@ private fun DashHeroStat(
 
 @Composable
 private fun SnapshotTile(
+    icon: ImageVector,
     label: String,
     value: String,
     color: Color,
@@ -840,27 +1046,34 @@ private fun SnapshotTile(
 ) {
     Surface(
         color = color.copy(alpha = 0.08f),
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(0.65.dp, color.copy(alpha = 0.22f)),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(0.7.dp, color.copy(alpha = 0.24f)),
         modifier = modifier
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 8.dp, horizontal = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(14.dp)
+            )
             Text(
                 text = value,
                 color = color,
-                fontSize = 15.sp,
+                fontSize = 15.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 fontFamily = JetBrainsMono,
                 maxLines = 1
             )
             Text(
                 text = label,
-                color = color.copy(alpha = 0.85f),
+                color = color.copy(alpha = 0.88f),
                 fontSize = 9.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -873,9 +1086,11 @@ private fun SnapshotTile(
 @Composable
 private fun DonutLegendRow(
     label: String,
-    value: String,
+    count: Int,
+    total: Int,
     color: Color
 ) {
+    val pct = if (total > 0) ((count.toFloat() / total) * 100f).toInt() else 0
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -895,76 +1110,21 @@ private fun DonutLegendRow(
                 text = label,
                 color = InkDark,
                 fontSize = 11.5.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.SemiBold
             )
         }
-        Text(
-            text = value,
-            color = color,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = JetBrainsMono
-        )
-    }
-}
-
-@Composable
-private fun QuickActionCard(
-    icon: ImageVector,
-    label: String,
-    subtitle: String,
-    tint: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        color = Color.White,
-        shape = RoundedCornerShape(14.dp),
-        shadowElevation = 1.5.dp,
-        border = BorderStroke(0.85.dp, Color(0xFFE2E8F0)),
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 58.dp)
-                .padding(horizontal = 11.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            color = color.copy(alpha = 0.10f),
+            shape = CircleShape
         ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(tint.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = tint,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(9.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    color = InkDark,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitle,
-                    color = MutedText,
-                    fontSize = 9.5.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = "$count ($pct%)",
+                color = color,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = JetBrainsMono,
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+            )
         }
     }
 }
@@ -976,23 +1136,24 @@ private fun DashboardWorkerRowCard(
     onClick: () -> Unit
 ) {
     val barFraction = (metric.net.coerceAtLeast(0L).toFloat() / maxNet.toFloat()).coerceIn(0f, 1f)
+    val initial = metric.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "W"
 
     Surface(
         color = Color.White,
-        shape = RoundedCornerShape(14.dp),
-        shadowElevation = 1.5.dp,
-        border = BorderStroke(0.85.dp, Color(0xFFE2E8F0)),
+        shape = RoundedCornerShape(16.dp),
+        shadowElevation = 2.dp,
+        border = BorderStroke(0.8.dp, Color(0xFFE2E8F0)),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 58.dp)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
+                .heightIn(min = 60.dp)
+                .padding(horizontal = 13.dp, vertical = 11.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1000,35 +1161,52 @@ private fun DashboardWorkerRowCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(9.dp))
+                        .size(38.dp)
+                        .clip(CircleShape)
                         .background(
                             Brush.linearGradient(
-                                listOf(DrawerBlueTop.copy(alpha = 0.14f), BrandRose.copy(alpha = 0.12f))
+                                listOf(DrawerBlueTop, BrandRose)
                             )
                         ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "#${metric.index}",
-                        color = SlateNavy,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontFamily = JetBrainsMono
+                        text = initial,
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
                 }
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = metric.name,
+                            color = InkDark,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Surface(
+                            color = Color(0xFFF1F5F9),
+                            shape = RoundedCornerShape(5.dp)
+                        ) {
+                            Text(
+                                text = "#${metric.card}",
+                                color = MutedText,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
                     Text(
-                        text = metric.name,
-                        color = InkDark,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "ID: ${metric.card} • P:${metric.present}  ½:${metric.half}  A:${metric.absent}",
+                        text = "P:${metric.present}  •  ½:${metric.half}  •  A:${metric.absent}  •  OT:${AttendanceCalculations.formatNumber(metric.otHours)}h",
                         color = MutedText,
                         fontSize = 10.sp,
                         maxLines = 1,
@@ -1038,36 +1216,47 @@ private fun DashboardWorkerRowCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Surface(
                     color = BrandRoseSoft,
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(0.6.dp, BrandRose.copy(alpha = 0.28f))
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(0.7.dp, BrandRose.copy(alpha = 0.32f))
                 ) {
-                    Text(
-                        text = AttendanceCalculations.formatInr(metric.net),
-                        color = StatusNetPurple,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontFamily = JetBrainsMono,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.5.dp)
-                    )
+                    Column(
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        Text(
+                            text = "NET",
+                            color = BrandRose.copy(alpha = 0.78f),
+                            fontSize = 7.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp
+                        )
+                        Text(
+                            text = AttendanceCalculations.formatInr(metric.net),
+                            color = StatusNetPurple,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = JetBrainsMono
+                        )
+                    }
                 }
             }
 
-            // Proportional salary bar
+            // Proportional gradient salary bar
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(5.dp)
+                    .height(5.5.dp)
                     .clip(CircleShape)
                     .background(Color(0xFFE2E8F0))
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(fraction = if (barFraction > 0f) barFraction.coerceAtLeast(0.03f) else 0f)
-                        .height(5.dp)
+                        .height(5.5.dp)
                         .clip(CircleShape)
                         .background(
                             Brush.horizontalGradient(
-                                listOf(DrawerBlueTop, BrandRose)
+                                listOf(DrawerBlueTop, ActionDriveBlue, BrandRose)
                             )
                         )
                 )
@@ -1083,8 +1272,8 @@ private fun DashboardCalendarCard(
     isCurrentMonth: Boolean,
     todayDay: Int,
     selectedDay: Int,
-    workers: List<com.example.data.Worker>,
-    recordMap: Map<String, com.example.data.AttendanceRecord>,
+    workers: List<Worker>,
+    recordMap: Map<String, AttendanceRecord>,
     onSelectDay: (Int) -> Unit
 ) {
     val daysCount = remember(monthKey) { AttendanceCalculations.daysInMonth(monthKey) }
@@ -1099,7 +1288,6 @@ private fun DashboardCalendarCard(
         (cal.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY).coerceIn(0, 6)
     }
 
-    // Aggregate P / ½ / A counts per day across all workers for real calendar dots & summary strip
     val dayStats = remember(workers, recordMap, monthKey, daysCount) {
         val map = mutableMapOf<Int, IntArray>()
         for (d in 1..daysCount) {
@@ -1134,12 +1322,12 @@ private fun DashboardCalendarCard(
 
     val totalCells = firstDayOffset + daysCount
     val rowCount = (totalCells + 6) / 7
-    val weekdays = remember { listOf("S", "M", "T", "W", "T", "F", "S") }
+    val weekdays = remember { listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat") }
 
     Surface(
         color = Color.White,
-        shape = RoundedCornerShape(16.dp),
-        shadowElevation = 2.dp,
+        shape = RoundedCornerShape(18.dp),
+        shadowElevation = 2.5.dp,
         border = BorderStroke(0.85.dp, Color(0xFFE2E8F0)),
         modifier = Modifier
             .fillMaxWidth()
@@ -1148,10 +1336,10 @@ private fun DashboardCalendarCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 13.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Calendar Header
+            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1159,47 +1347,51 @@ private fun DashboardCalendarCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(30.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(StatusPresentGreen.copy(alpha = 0.12f)),
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Color(0xFF16A34A), StatusPresentGreen)
+                                )
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.CalendarMonth,
                             contentDescription = "Calendar",
-                            tint = StatusPresentGreen,
-                            modifier = Modifier.size(17.dp)
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                     Column {
                         Text(
-                            text = "CALENDAR",
+                            text = "MONTHLY CALENDAR",
                             color = BrandRose,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.7.sp
+                            letterSpacing = 0.75.sp
                         )
                         Text(
                             text = fullMonthLabel,
-                            color = SlateNavy,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
+                            color = InkDark,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.ExtraBold
                         )
                     }
                 }
 
-                // Today green badge pill
+                // Glowing Today Pill
                 Surface(
-                    color = StatusPresentGreen.copy(alpha = 0.12f),
+                    color = Color(0xFFECFDF5),
                     shape = CircleShape,
-                    border = BorderStroke(0.75.dp, StatusPresentGreen.copy(alpha = 0.35f))
+                    border = BorderStroke(0.9.dp, Color(0xFF16A34A).copy(alpha = 0.45f))
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
@@ -1207,7 +1399,7 @@ private fun DashboardCalendarCard(
                             modifier = Modifier
                                 .size(7.dp)
                                 .clip(CircleShape)
-                                .background(StatusPresentGreen)
+                                .background(Color(0xFF16A34A))
                         )
                         Text(
                             text = todayShortLabel,
@@ -1219,13 +1411,13 @@ private fun DashboardCalendarCard(
                 }
             }
 
-            // Weekday Labels
+            // Weekday Row
             Row(modifier = Modifier.fillMaxWidth()) {
                 weekdays.forEachIndexed { idx, label ->
                     Text(
                         text = label,
                         color = if (idx == 0) BrandRose else MutedText,
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f)
@@ -1233,10 +1425,10 @@ private fun DashboardCalendarCard(
                 }
             }
 
-            HorizontalDivider(thickness = 0.6.dp, color = Color(0xFFF1F5F9))
+            HorizontalDivider(thickness = 0.7.dp, color = Color(0xFFF1F5F9))
 
-            // Calendar Grid Rows
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            // Calendar Grid
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 for (row in 0 until rowCount) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1246,7 +1438,7 @@ private fun DashboardCalendarCard(
                             val cellIndex = row * 7 + col
                             val dayNum = cellIndex - firstDayOffset + 1
                             if (dayNum < 1 || dayNum > daysCount) {
-                                Spacer(modifier = Modifier.weight(1f).height(42.dp))
+                                Spacer(modifier = Modifier.weight(1f).height(44.dp))
                             } else {
                                 val isToday = isCurrentMonth && dayNum == todayDay
                                 val isSelected = dayNum == safeSelected && !isToday
@@ -1255,8 +1447,8 @@ private fun DashboardCalendarCard(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(42.dp)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .height(44.dp)
+                                        .clip(RoundedCornerShape(12.dp))
                                         .clickable { onSelectDay(dayNum) },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -1266,17 +1458,21 @@ private fun DashboardCalendarCard(
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(30.dp)
+                                                .size(32.dp)
                                                 .then(
                                                     when {
                                                         isToday -> Modifier
                                                             .clip(CircleShape)
-                                                            .background(StatusPresentGreen)
-                                                            .border(1.5.dp, Color(0xFFBBF7D0), CircleShape)
+                                                            .background(
+                                                                Brush.linearGradient(
+                                                                    listOf(Color(0xFF22C55E), StatusPresentGreen)
+                                                                )
+                                                            )
+                                                            .border(2.dp, Color(0xFFBBF7D0), CircleShape)
                                                         isSelected -> Modifier
                                                             .clip(CircleShape)
-                                                            .background(SlateNavy.copy(alpha = 0.10f))
-                                                            .border(1.2.dp, SlateNavy.copy(alpha = 0.55f), CircleShape)
+                                                            .background(SlateNavy.copy(alpha = 0.12f))
+                                                            .border(1.4.dp, SlateNavy.copy(alpha = 0.6f), CircleShape)
                                                         else -> Modifier
                                                     }
                                                 ),
@@ -1296,7 +1492,6 @@ private fun DashboardCalendarCard(
                                             )
                                         }
 
-                                        // Tiny real attendance status dots
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Row(
                                             horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -1323,18 +1518,18 @@ private fun DashboardCalendarCard(
                 }
             }
 
-            // Selected Day Live Summary Bar
+            // Selected Day Live Summary Pill
             Surface(
                 color = if (isCurrentMonth && safeSelected == todayDay) {
-                    StatusPresentGreen.copy(alpha = 0.08f)
+                    Color(0xFFECFDF5)
                 } else {
                     Color(0xFFF8FAFC)
                 },
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(
-                    0.7.dp,
+                    0.8.dp,
                     if (isCurrentMonth && safeSelected == todayDay) {
-                        StatusPresentGreen.copy(alpha = 0.28f)
+                        Color(0xFF22C55E).copy(alpha = 0.40f)
                     } else {
                         Color(0xFFE2E8F0)
                     }
@@ -1344,13 +1539,13 @@ private fun DashboardCalendarCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
                         text = if (isCurrentMonth && safeSelected == todayDay) {
-                            "Today ($safeSelected $shortMonth)"
+                            "● Today ($safeSelected $shortMonth)"
                         } else {
                             "$safeSelected $shortMonth"
                         },
@@ -1359,27 +1554,9 @@ private fun DashboardCalendarCard(
                         fontWeight = FontWeight.Bold
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = "P:${selectedCounts[0]}",
-                            color = StatusPresentGreen,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = JetBrainsMono
-                        )
-                        Text(
-                            text = "½:${selectedCounts[1]}",
-                            color = StatusHalfGold,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = JetBrainsMono
-                        )
-                        Text(
-                            text = "A:${selectedCounts[2]}",
-                            color = StatusAbsentRed,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = JetBrainsMono
-                        )
+                        Text("P:${selectedCounts[0]}", color = StatusPresentGreen, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, fontFamily = JetBrainsMono)
+                        Text("½:${selectedCounts[1]}", color = StatusHalfGold, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, fontFamily = JetBrainsMono)
+                        Text("A:${selectedCounts[2]}", color = StatusAbsentRed, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, fontFamily = JetBrainsMono)
                     }
                 }
             }
