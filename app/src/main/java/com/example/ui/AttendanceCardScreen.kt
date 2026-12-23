@@ -36,6 +36,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -296,21 +297,25 @@ private fun CardHeaderRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            // Circular Google profile photo / guest avatar opening text-row SettingsScreen
-            Box(
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .clip(CircleShape)
-                    .clickable(onClick = onOpenSettings)
-                    .testTag("open_profile_settings"),
-                contentAlignment = Alignment.Center
+            // Circular Google profile photo / guest avatar opening SettingsScreen
+            IconButton(
+                onClick = onOpenSettings,
+                modifier = Modifier.testTag("open_profile_settings")
             ) {
-                ProfileAvatarCircle(
-                    photoUrl = userPhotoUrl,
-                    email = userEmail,
-                    isGuest = isGuestMode,
-                    sizeDp = 30.dp
-                )
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .border(1.5.dp, BrandRose.copy(alpha = 0.75f), CircleShape)
+                        .padding(2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ProfileAvatarCircle(
+                        photoUrl = userPhotoUrl,
+                        email = userEmail,
+                        isGuest = isGuestMode,
+                        sizeDp = 32.dp
+                    )
+                }
             }
 
             Surface(

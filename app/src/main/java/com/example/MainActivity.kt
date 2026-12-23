@@ -383,6 +383,7 @@ private fun AttendanceWorkspace(
 
     ModalNavigationDrawer(
         drawerState = drawerState,
+        gesturesEnabled = !state.showSettingsScreen && !state.showReportScreen,
         drawerContent = {
             SideDrawerContent(
                 state = state,
@@ -418,6 +419,10 @@ private fun AttendanceWorkspace(
                             record = state.activeRecord
                         )
                     }
+                },
+                onOpenSettings = {
+                    scope.launch { drawerState.close() }
+                    viewModel.openSettingsScreen()
                 }
             )
         }
