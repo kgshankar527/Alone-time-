@@ -47,6 +47,8 @@ data class AttendanceUiState(
     val prunedCount: Int = 0,
     val showReportScreen: Boolean = false,
     val showSettingsScreen: Boolean = false,
+    val showDashboardScreen: Boolean = true,
+    val returnToDashboard: Boolean = true,
     val isSynced: Boolean = false,
     val isGuestMode: Boolean = false,
     // Google Drive Auto Backup state
@@ -285,19 +287,63 @@ class AttendanceViewModel(
     }
 
     fun openReportScreen() {
-        _uiState.update { it.copy(showReportScreen = true, showSettingsScreen = false) }
+        _uiState.update {
+            it.copy(
+                returnToDashboard = it.showDashboardScreen || (it.returnToDashboard && (it.showSettingsScreen || it.showReportScreen)),
+                showReportScreen = true,
+                showSettingsScreen = false,
+                showDashboardScreen = false
+            )
+        }
     }
 
     fun closeReportScreen() {
-        _uiState.update { it.copy(showReportScreen = false) }
+        _uiState.update {
+            it.copy(
+                showReportScreen = false,
+                showDashboardScreen = it.returnToDashboard
+            )
+        }
     }
 
     fun openSettingsScreen() {
-        _uiState.update { it.copy(showSettingsScreen = true, showReportScreen = false) }
+        _uiState.update {
+            it.copy(
+                returnToDashboard = it.showDashboardScreen || (it.returnToDashboard && (it.showSettingsScreen || it.showReportScreen)),
+                showSettingsScreen = true,
+                showReportScreen = false,
+                showDashboardScreen = false
+            )
+        }
     }
 
     fun closeSettingsScreen() {
-        _uiState.update { it.copy(showSettingsScreen = false) }
+        _uiState.update {
+            it.copy(
+                showSettingsScreen = false,
+                showDashboardScreen = it.returnToDashboard
+            )
+        }
+    }
+
+    fun openDashboardScreen() {
+        _uiState.update {
+            it.copy(
+                showDashboardScreen = true,
+                showReportScreen = false,
+                showSettingsScreen = false,
+                returnToDashboard = true
+            )
+        }
+    }
+
+    fun closeDashboardScreen() {
+        _uiState.update {
+            it.copy(
+                showDashboardScreen = false,
+                returnToDashboard = false
+            )
+        }
     }
 
     fun showInfoMessage(msg: String) {

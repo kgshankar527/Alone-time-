@@ -1,5 +1,6 @@
 package com.example.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -30,6 +31,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -104,6 +106,7 @@ fun AttendanceCardScreen(
     userEmail: String,
     onOpenSettings: () -> Unit,
     onOpenMenu: () -> Unit,
+    onOpenDashboard: () -> Unit = {},
     onEditCompany: () -> Unit,
     onPrevWorker: () -> Unit,
     onNextWorker: () -> Unit,
@@ -113,6 +116,8 @@ fun AttendanceCardScreen(
     onEditAuthSign: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    BackHandler(onBack = onOpenDashboard)
+
     val activeWorker = state.activeWorker
     val activeRecord = state.activeRecord
     val summary = state.activeSummary
@@ -160,6 +165,7 @@ fun AttendanceCardScreen(
                         userEmail = userEmail,
                         isGuestMode = state.isGuestMode,
                         onOpenSettings = onOpenSettings,
+                        onOpenDashboard = onOpenDashboard,
                         onEditCompany = onEditCompany,
                         onOpenMenu = onOpenMenu
                     )
@@ -288,6 +294,7 @@ private fun CardHeaderRow(
     userEmail: String,
     isGuestMode: Boolean,
     onOpenSettings: () -> Unit,
+    onOpenDashboard: () -> Unit,
     onEditCompany: () -> Unit,
     onOpenMenu: () -> Unit
 ) {
@@ -375,6 +382,20 @@ private fun CardHeaderRow(
                     )
                 }
             }
+
+            // Quick Dashboard shortcut button (48.dp touch target)
+            RaisedIconBoxButton(
+                icon = Icons.Default.Dashboard,
+                contentDescription = "Open Dashboard",
+                bgColor = Color(0xFFEFF6FF),
+                iconTint = SlateNavy,
+                borderColor = Color(0xFFBFDBFE),
+                visualSize = 32.dp,
+                iconSize = 17.dp,
+                cornerRadius = 7.dp,
+                onClick = onOpenDashboard,
+                modifier = Modifier.testTag("open_dashboard_button")
+            )
 
             // Compact raised 3D menu button (48.dp touch target)
             RaisedIconBoxButton(

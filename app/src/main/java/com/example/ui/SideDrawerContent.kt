@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Visibility
@@ -82,7 +83,8 @@ fun SideDrawerContent(
     onPrintPdf: () -> Unit,
     onOpenReport: () -> Unit,
     onShareWhatsApp: () -> Unit,
-    onOpenSettings: () -> Unit = {}
+    onOpenSettings: () -> Unit = {},
+    onOpenDashboard: () -> Unit = {}
 ) {
     val activeWorker = state.activeWorker
     val summary = state.activeSummary
@@ -331,6 +333,69 @@ fun SideDrawerContent(
                                 modifier = Modifier.weight(1.25f)
                             )
                         }
+                    }
+                }
+
+                // Quick Dashboard Shortcut Card
+                Surface(
+                    color = Color.White.copy(alpha = 0.97f),
+                    shape = RoundedCornerShape(16.dp),
+                    shadowElevation = 2.dp,
+                    border = BorderStroke(0.9.dp, BrandRose.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(onClick = onOpenDashboard)
+                        .testTag("drawer_open_dashboard_button")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 54.dp)
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(DrawerBlueTop, BrandRose)
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Dashboard,
+                                contentDescription = "Open Dashboard",
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Dashboard",
+                                color = InkDark,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = "Live stats, charts & quick actions",
+                                color = MutedText,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = BrandRose,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
 

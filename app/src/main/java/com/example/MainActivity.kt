@@ -58,6 +58,7 @@ import com.example.ui.AuthScreen
 import com.example.ui.CompanyEditorDialog
 import com.example.ui.ConfirmActionDialog
 import com.example.ui.ConflictResolutionDialog
+import com.example.ui.DashboardScreen
 import com.example.ui.MonthlyReportScreen
 import com.example.ui.PendingDriveAction
 import com.example.ui.SetAppLockPinDialog
@@ -423,6 +424,10 @@ private fun AttendanceWorkspace(
                 onOpenSettings = {
                     scope.launch { drawerState.close() }
                     viewModel.openSettingsScreen()
+                },
+                onOpenDashboard = {
+                    scope.launch { drawerState.close() }
+                    viewModel.openDashboardScreen()
                 }
             )
         }
@@ -518,6 +523,34 @@ private fun AttendanceWorkspace(
                     onResetMonth = { showResetMonthConfirm = true },
                     modifier = Modifier.padding(innerPadding)
                 )
+            } else if (state.showDashboardScreen) {
+                DashboardScreen(
+                    state = state,
+                    userPhotoUrl = userPhotoUrl,
+                    userEmail = userEmail,
+                    isHomeScreen = true,
+                    onBack = {},
+                    onOpenSettings = { viewModel.openSettingsScreen() },
+                    onOpenMenu = { scope.launch { drawerState.open() } },
+                    onOpenCard = { viewModel.closeDashboardScreen() },
+                    onOpenReport = { viewModel.openReportScreen() },
+                    onAddWorker = { showAddWorkerDialog = true },
+                    onExportPdf = {
+                        CardExportHelper.printMonthlyReportPdf(
+                            context = context,
+                            profile = state.profile,
+                            workers = state.workers,
+                            records = state.records,
+                            monthKey = state.selectedMonth
+                        )
+                    },
+                    onSelectWorkerAndOpenCard = { workerId ->
+                        viewModel.selectWorker(workerId)
+                        viewModel.closeDashboardScreen()
+                    },
+                    onShiftMonth = { viewModel.shiftMonth(it) },
+                    modifier = Modifier.padding(innerPadding)
+                )
             } else if (state.showReportScreen) {
                 MonthlyReportScreen(
                     state = state,
@@ -541,6 +574,7 @@ private fun AttendanceWorkspace(
                     userEmail = userEmail,
                     onOpenSettings = { viewModel.openSettingsScreen() },
                     onOpenMenu = { scope.launch { drawerState.open() } },
+                    onOpenDashboard = { viewModel.openDashboardScreen() },
                     onEditCompany = { showCompanyDialog = true },
                     onPrevWorker = { viewModel.stepWorker(-1) },
                     onNextWorker = { viewModel.stepWorker(1) },
