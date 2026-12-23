@@ -67,6 +67,8 @@ service cloud.firestore {
              data.useCustomOtRate is bool &&
              data.workerSign is string && data.workerSign.size() <= 100 &&
              data.days is map && data.days.size() <= 31 &&
+             (!('salaryPaid' in data) || data.salaryPaid is bool) &&
+             (!('salaryPaidDate' in data) || (data.salaryPaidDate is string && data.salaryPaidDate.size() <= 32)) &&
              data.createdAt is timestamp && data.createdAt <= request.time &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
@@ -143,6 +145,7 @@ service cloud.firestore {
                        incoming().keys().hasOnly([
                          'userId', 'workerId', 'month', 'rate', 'otRate',
                          'useCustomOtRate', 'workerSign', 'days',
+                         'salaryPaid', 'salaryPaidDate',
                          'createdAt', 'updatedAt'
                        ]) &&
                        isValidAttendanceRecord(incoming(), userId);
@@ -154,7 +157,8 @@ service cloud.firestore {
                        incoming().month == existing().month &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().diff(existing()).affectedKeys().hasOnly([
-                         'rate', 'otRate', 'useCustomOtRate', 'workerSign', 'days', 'updatedAt'
+                         'rate', 'otRate', 'useCustomOtRate', 'workerSign', 'days',
+                         'salaryPaid', 'salaryPaidDate', 'updatedAt'
                        ]);
       allow delete: if isOwner(userId) && isValidId(recordId);
     }

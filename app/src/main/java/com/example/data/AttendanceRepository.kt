@@ -143,6 +143,8 @@ class AttendanceRepository(private val db: FirebaseFirestore) {
                 otRate = (data["otRate"] as? Number)?.toDouble() ?: 0.0,
                 useCustomOtRate = data["useCustomOtRate"] as? Boolean ?: false,
                 workerSign = data["workerSign"]?.toString().orEmpty(),
+                salaryPaid = data["salaryPaid"] as? Boolean ?: false,
+                salaryPaidDate = data["salaryPaidDate"]?.toString().orEmpty(),
                 days = parsedDays,
                 createdAt = doc.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE),
                 updatedAt = doc.getTimestamp("updatedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -344,6 +346,8 @@ class AttendanceRepository(private val db: FirebaseFirestore) {
                     "otRate" to safeOtRate,
                     "useCustomOtRate" to record.useCustomOtRate,
                     "workerSign" to record.workerSign.take(100),
+                    "salaryPaid" to record.salaryPaid,
+                    "salaryPaidDate" to record.salaryPaidDate.take(32),
                     "days" to cleanDays,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -358,6 +362,8 @@ class AttendanceRepository(private val db: FirebaseFirestore) {
                     "otRate" to safeOtRate,
                     "useCustomOtRate" to record.useCustomOtRate,
                     "workerSign" to record.workerSign.take(100),
+                    "salaryPaid" to record.salaryPaid,
+                    "salaryPaidDate" to record.salaryPaidDate.take(32),
                     "days" to cleanDays,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
@@ -471,6 +477,8 @@ class AttendanceRepository(private val db: FirebaseFirestore) {
                 otRate = parsedOt,
                 useCustomOtRate = ir.otRate.isNotBlank(),
                 workerSign = ir.workerSign.take(100),
+                salaryPaid = ir.salaryPaid,
+                salaryPaidDate = ir.salaryPaidDate.take(32),
                 days = dayMap,
                 createdAt = existing?.createdAt
             )

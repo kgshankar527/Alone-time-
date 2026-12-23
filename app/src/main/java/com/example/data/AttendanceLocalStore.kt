@@ -104,6 +104,8 @@ class AttendanceLocalStore(private val context: Context) {
                 otRate = br.otRate.toDoubleOrNull() ?: 0.0,
                 useCustomOtRate = br.otRate.isNotBlank(),
                 workerSign = br.workerSign,
+                salaryPaid = br.salaryPaid,
+                salaryPaidDate = br.salaryPaidDate,
                 days = dayMap
             )
         }

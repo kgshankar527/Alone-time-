@@ -607,6 +607,50 @@ class AttendanceViewModel(
         _uiState.update { it.copy(statusMessage = "✓ This month's data has been cleared") }
     }
 
+    fun toggleSalaryPaid(workerId: String, monthKey: String = _uiState.value.selectedMonth) {
+        val state = _uiState.value
+        val recId = AttendanceCalculations.recordId(workerId, monthKey)
+        val base = state.records.firstOrNull { it.id == recId } ?: AttendanceRecord(
+            id = recId,
+            userId = currentUserId,
+            workerId = workerId,
+            month = monthKey
+        )
+        val nextPaid = !base.salaryPaid
+        val paidDate = if (nextPaid) {
+            SimpleDateFormat("dd MMM yyyy", Locale("en", "IN")).format(Date())
+        } else {
+            ""
+        }
+        val updated = base.copy(salaryPaid = nextPaid, salaryPaidDate = paidDate)
+        _uiState.update { current ->
+            val exists = current.records.any { it.id == updated.id }
+            val newList = if (exists) {
+                current.records.map { if (it.id == updated.id) updated else it }
+            } else {
+                current.records + updated
+            }
+            current.copy(
+                records = newList,
+                statusMessage = if (nextPaid) "✓ Salary marked as Paid ($paidDate)" else "Salary marked as Unpaid"
+            )
+        }
+        viewModelScope.launch {
+            if (isGuestMode || repository == null) {
+                saveGuestSnapshotAsync()
+                return@launch
+            }
+            repository.saveRecord(updated)
+                .onSuccess {
+                    markAutoSaved()
+                    scheduleDriveAutoBackupIfEnabled()
+                }
+                .onFailure { e ->
+                    _uiState.update { it.copy(errorMessage = "Could not update payment status: ${e.localizedMessage}") }
+                }
+        }
+    }
+
     private fun optimisticUpdateAndSaveRecord(updated: AttendanceRecord, immediate: Boolean = false) {
         _uiState.update { state ->
             val exists = state.records.any { it.id == updated.id }
@@ -972,6 +1016,8 @@ class AttendanceViewModel(
                     otRate = ir.otRate.toDoubleOrNull() ?: 0.0,
                     useCustomOtRate = ir.otRate.isNotBlank(),
                     workerSign = ir.workerSign.take(100),
+                    salaryPaid = ir.salaryPaid,
+                    salaryPaidDate = ir.salaryPaidDate.take(32),
                     days = dayMap
                 )
             }

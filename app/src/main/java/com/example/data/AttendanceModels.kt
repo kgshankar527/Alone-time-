@@ -58,6 +58,8 @@ data class AttendanceRecord(
     val useCustomOtRate: Boolean = false,
     val workerSign: String = "",
     val days: Map<String, Map<String, String>> = emptyMap(),
+    val salaryPaid: Boolean = false,
+    val salaryPaidDate: String = "",
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
@@ -133,6 +135,8 @@ data class BackupRecord(
     val rate: String = "",
     val otRate: String = "",
     val workerSign: String = "",
+    val salaryPaid: Boolean = false,
+    val salaryPaidDate: String = "",
     val rows: List<BackupDayRow> = emptyList()
 )
 
@@ -212,11 +216,11 @@ object AttendanceCalculations {
     }
 
     /**
-     * 3-month retention policy matching the web app: retains current month and 2 previous months.
+     * 12-month retention window so the Yearly Payroll Graph retains all monthly salary totals.
      */
     fun isWithinRetentionWindow(monthKey: String, referenceMonth: String = currentMonthKey()): Boolean {
         if (!isValidMonthKey(monthKey) || !isValidMonthKey(referenceMonth)) return true
-        val oldestAllowed = shiftMonth(referenceMonth, -2)
+        val oldestAllowed = shiftMonth(referenceMonth, -11)
         return monthKey >= oldestAllowed
     }
 
@@ -270,6 +274,25 @@ object AttendanceCalculations {
         return "₹${nf.format(amount)}"
     }
 
+    fun formatCompactInr(amount: Long): String {
+        val abs = kotlin.math.abs(amount)
+        val sign = if (amount < 0L) "-" else ""
+        return when {
+            abs >= 100_000L -> {
+                val lakhs = abs / 100_000.0
+                val formatted = if (lakhs % 1.0 < 0.05) String.format(Locale.US, "%.0f", lakhs) else String.format(Locale.US, "%.1f", lakhs)
+                "${sign}${formatted}L"
+            }
+            abs >= 1_000L -> {
+                val k = abs / 1_000.0
+                val formatted = if (k >= 10.0 || k % 1.0 < 0.05) String.format(Locale.US, "%.0f", k) else String.format(Locale.US, "%.1f", k)
+                "${sign}${formatted}k"
+            }
+            abs > 0L -> "${sign}${abs}"
+            else -> "0"
+        }
+    }
+
     fun formatNumber(value: Double): String {
         return if (value % 1.0 == 0.0) {
             value.toLong().toString()
@@ -302,6 +325,8 @@ object AttendanceCalculations {
                 rate = rateStr,
                 otRate = otStr,
                 workerSign = rec.workerSign,
+                salaryPaid = rec.salaryPaid,
+                salaryPaidDate = rec.salaryPaidDate,
                 rows = rows
             )
         }

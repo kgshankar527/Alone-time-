@@ -549,6 +549,8 @@ private fun AttendanceWorkspace(
                         viewModel.closeDashboardScreen()
                     },
                     onShiftMonth = { viewModel.shiftMonth(it) },
+                    onSelectMonth = { viewModel.selectMonth(it) },
+                    onToggleSalaryPaid = { viewModel.toggleSalaryPaid(it) },
                     modifier = Modifier.padding(innerPadding)
                 )
             } else if (state.showReportScreen) {
@@ -565,6 +567,7 @@ private fun AttendanceWorkspace(
                         )
                     },
                     onBack = { viewModel.closeReportScreen() },
+                    onToggleSalaryPaid = { viewModel.toggleSalaryPaid(it) },
                     modifier = Modifier.padding(innerPadding)
                 )
             } else {

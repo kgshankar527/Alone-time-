@@ -33,8 +33,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.HorizontalDivider
@@ -97,7 +99,8 @@ fun MonthlyReportScreen(
     onShiftMonth: (Int) -> Unit,
     onPrintPdf: () -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onToggleSalaryPaid: (String) -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
 
@@ -110,6 +113,7 @@ fun MonthlyReportScreen(
             val rec = recordMap[AttendanceCalculations.recordId(w.id, state.selectedMonth)]
             val summary = AttendanceCalculations.calculateSummary(rec)
             ReportRowData(
+                workerId = w.id,
                 index = idx + 1,
                 name = w.name.ifBlank { "Worker ${idx + 1}" },
                 card = w.card.ifBlank { "-" },
@@ -122,7 +126,9 @@ fun MonthlyReportScreen(
                 gross = summary.grossPay,
                 upad = summary.totalUpad,
                 net = summary.netSalary,
-                sign = rec?.workerSign.orEmpty()
+                sign = rec?.workerSign.orEmpty(),
+                salaryPaid = rec?.salaryPaid ?: false,
+                salaryPaidDate = rec?.salaryPaidDate.orEmpty()
             )
         }
     }
@@ -135,11 +141,14 @@ fun MonthlyReportScreen(
     var sumGross = 0L
     var sumUpad = 0L
     var sumNet = 0L
+    var paidCount = 0
     rows.forEach { r ->
         sumP += r.present; sumH += r.half; sumA += r.absent
         sumEff += r.eff; sumOt += r.ot
         sumGross += r.gross; sumUpad += r.upad; sumNet += r.net
+        if (r.salaryPaid) paidCount++
     }
+    val unpaidCount = (rows.size - paidCount).coerceAtLeast(0)
 
     val fullMonth = AttendanceCalculations.formatMonthLabel(state.selectedMonth, full = true)
     val companyTitle = state.profile.companyName.ifBlank { stringResource(R.string.app_name) }
@@ -417,6 +426,17 @@ fun MonthlyReportScreen(
                                     valueColor = Color(0xFF86EFAC),
                                     modifier = Modifier.weight(0.9f)
                                 )
+                                VerticalDivider(
+                                    modifier = Modifier.height(26.dp),
+                                    thickness = 0.7.dp,
+                                    color = Color.White.copy(alpha = 0.22f)
+                                )
+                                ReportHeroStatCell(
+                                    label = "PAID / DUE",
+                                    value = "$paidCount / $unpaidCount",
+                                    valueColor = if (unpaidCount == 0 && rows.isNotEmpty()) Color(0xFF86EFAC) else Color(0xFFFDE68A),
+                                    modifier = Modifier.weight(0.95f)
+                                )
                             }
                         }
                     }
@@ -539,7 +559,10 @@ fun MonthlyReportScreen(
                     } else if (mode == ReportViewMode.CARDS) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             rows.forEach { row ->
-                                WorkerReportCard(row = row)
+                                WorkerReportCard(
+                                    row = row,
+                                    onTogglePaid = { onToggleSalaryPaid(row.workerId) }
+                                )
                             }
 
                             // Grand Total Summary Card
@@ -615,6 +638,7 @@ fun MonthlyReportScreen(
                                         ReportHeaderCell("K", "Advance", 78.dp)
                                         ReportHeaderCell("L", "Net Salary", 88.dp)
                                         ReportHeaderCell("M", "Sign", 72.dp)
+                                        ReportHeaderCell("N", "Status", 78.dp)
                                     }
 
                                     // Data rows
@@ -623,7 +647,7 @@ fun MonthlyReportScreen(
                                         Row(
                                             modifier = Modifier
                                                 .background(bg)
-                                                .height(36.dp),
+                                                .height(40.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             ReportDataCell(row.index.toString(), 36.dp, InkDark, bold = true)
@@ -639,6 +663,32 @@ fun MonthlyReportScreen(
                                             ReportDataCell(AttendanceCalculations.formatInr(row.upad), 78.dp, StatusAbsentRed, mono = true)
                                             ReportDataCell(AttendanceCalculations.formatInr(row.net), 88.dp, StatusNetPurple, bold = true, mono = true)
                                             ReportDataCell(row.sign, 72.dp, StatusBlue, italic = true)
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(78.dp)
+                                                    .fillMaxHeight()
+                                                    .border(0.5.dp, LedgerCellBorder.copy(alpha = 0.65f))
+                                                    .clickable { onToggleSalaryPaid(row.workerId) }
+                                                    .padding(horizontal = 4.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Surface(
+                                                    color = if (row.salaryPaid) Color(0xFFECFDF5) else Color(0xFFFFFBEB),
+                                                    shape = CircleShape,
+                                                    border = BorderStroke(
+                                                        0.7.dp,
+                                                        if (row.salaryPaid) StatusPresentGreen.copy(alpha = 0.5f) else StatusHalfGold.copy(alpha = 0.55f)
+                                                    )
+                                                ) {
+                                                    Text(
+                                                        text = if (row.salaryPaid) "Paid" else "Unpaid",
+                                                        color = if (row.salaryPaid) StatusPresentGreen else Color(0xFFB45309),
+                                                        fontSize = 9.5.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                                    )
+                                                }
+                                            }
                                         }
                                         HorizontalDivider(thickness = 0.6.dp, color = LedgerCellBorder)
                                     }
@@ -667,6 +717,7 @@ fun MonthlyReportScreen(
                                         ReportDataCell(AttendanceCalculations.formatInr(sumUpad), 78.dp, StatusAbsentRed, bold = true, mono = true)
                                         ReportDataCell(AttendanceCalculations.formatInr(sumNet), 88.dp, StatusNetPurple, bold = true, mono = true)
                                         ReportDataCell("-", 72.dp, MutedText, bold = true)
+                                        ReportDataCell("$paidCount/${rows.size}", 78.dp, StatusPresentGreen, bold = true, mono = true)
                                     }
                                 }
                             }
@@ -744,12 +795,18 @@ fun MonthlyReportScreen(
 }
 
 @Composable
-private fun WorkerReportCard(row: ReportRowData) {
+private fun WorkerReportCard(
+    row: ReportRowData,
+    onTogglePaid: () -> Unit
+) {
     Surface(
         color = Color.White,
         shape = RoundedCornerShape(16.dp),
         shadowElevation = 2.dp,
-        border = BorderStroke(0.85.dp, Color(0xFFE2E8F0)),
+        border = BorderStroke(
+            0.85.dp,
+            if (row.salaryPaid) StatusPresentGreen.copy(alpha = 0.35f) else Color(0xFFE2E8F0)
+        ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -850,32 +907,78 @@ private fun WorkerReportCard(row: ReportRowData) {
 
             HorizontalDivider(thickness = 0.6.dp, color = Color(0xFFF1F5F9))
 
-            // Bottom Financials Strip
+            // Bottom Financials Strip + Clickable Paid / Unpaid Toggle
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Eff. ${AttendanceCalculations.formatNumber(row.eff)}d",
-                    color = SlateNavy,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = "Gross ${AttendanceCalculations.formatInr(row.gross)}",
-                    color = InkDark,
-                    fontSize = 10.5.sp,
-                    fontFamily = JetBrainsMono,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = "Adv -${AttendanceCalculations.formatInr(row.upad)}",
-                    color = if (row.upad > 0) StatusAbsentRed else MutedText,
-                    fontSize = 10.5.sp,
-                    fontFamily = JetBrainsMono,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "Eff. ${AttendanceCalculations.formatNumber(row.eff)}d",
+                            color = SlateNavy,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Gross ${AttendanceCalculations.formatInr(row.gross)}",
+                            color = InkDark,
+                            fontSize = 10.sp,
+                            fontFamily = JetBrainsMono,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                    Text(
+                        text = buildString {
+                            append("Adv -${AttendanceCalculations.formatInr(row.upad)}")
+                            if (row.salaryPaid && row.salaryPaidDate.isNotBlank()) {
+                                append("  •  Paid ${row.salaryPaidDate}")
+                            }
+                        },
+                        color = if (row.upad > 0) StatusAbsentRed else MutedText,
+                        fontSize = 9.5.sp,
+                        fontFamily = JetBrainsMono,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(CircleShape)
+                        .clickable(onClick = onTogglePaid),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        color = if (row.salaryPaid) Color(0xFFECFDF5) else Color(0xFFFFFBEB),
+                        shape = CircleShape,
+                        border = BorderStroke(
+                            0.9.dp,
+                            if (row.salaryPaid) StatusPresentGreen.copy(alpha = 0.55f) else StatusHalfGold.copy(alpha = 0.65f)
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (row.salaryPaid) Icons.Default.CheckCircle else Icons.Default.Schedule,
+                                contentDescription = if (row.salaryPaid) "Salary Paid" else "Salary Unpaid",
+                                tint = if (row.salaryPaid) StatusPresentGreen else Color(0xFFB45309),
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = if (row.salaryPaid) "PAID" else "UNPAID",
+                                color = if (row.salaryPaid) StatusPresentGreen else Color(0xFFB45309),
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.4.sp
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -1030,6 +1133,7 @@ private fun ViewToggleChip(
 }
 
 private data class ReportRowData(
+    val workerId: String,
     val index: Int,
     val name: String,
     val card: String,
@@ -1042,7 +1146,9 @@ private data class ReportRowData(
     val gross: Long,
     val upad: Long,
     val net: Long,
-    val sign: String
+    val sign: String,
+    val salaryPaid: Boolean,
+    val salaryPaidDate: String
 )
 
 @Composable

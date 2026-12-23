@@ -27,11 +27,11 @@
 
 <br />
 
-[![Live Demo](https://img.shields.io/badge/▶%20Open%20App-Live%20Demo-e11d48?style=for-the-badge)](https://ais-pre-g32eay24bxp24uwdepz4gt-1042779978004.asia-southeast1.run.app)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Open%20App-e11d48?style=for-the-badge&logo=android&logoColor=white)](https://ais-pre-g32eay24bxp24uwdepz4gt-1042779978004.asia-southeast1.run.app)
 
 <br />
 
-[[![GitHub Actions](https://github.com/kgshankar527/Alone-time-/actions/workflows/build-apk.yml/badge.svg)](https://github.com/kgshankar527/Alone-time-/actions/workflows/build-apk.yml)
+[![GitHub Actions](https://github.com/kgshankar527/Alone-time-/actions/workflows/build-apk.yml/badge.svg)](https://github.com/kgshankar527/Alone-time-/actions/workflows/build-apk.yml)
 ![Owner](https://img.shields.io/badge/Owner-Gauri%20Shankar%20Katara-b03060?style=flat-square&logo=github&logoColor=white)
 
 </div>
