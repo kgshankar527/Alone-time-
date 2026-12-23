@@ -3,10 +3,12 @@ package com.example.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,9 +43,9 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
@@ -56,6 +58,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +67,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -71,7 +75,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -86,9 +92,10 @@ import com.example.ui.theme.ActionInstaPink
 import com.example.ui.theme.ActionSignOutAmber
 import com.example.ui.theme.ActionYouTubeRed
 import com.example.ui.theme.BrandRose
+import com.example.ui.theme.DrawerBlueBottom
+import com.example.ui.theme.DrawerBlueTop
 import com.example.ui.theme.InkDark
 import com.example.ui.theme.MutedText
-import com.example.ui.theme.SheetPaper
 import com.example.ui.theme.SlateNavy
 import com.example.ui.theme.StatusPresentGreen
 import com.example.ui.theme.SummaryTint
@@ -149,101 +156,231 @@ fun SettingsScreen(
             append("Auto (÷8)")
         }
     }
+    val shortMonth = AttendanceCalculations.formatMonthLabel(state.selectedMonth, full = false)
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(Color(0xFFF1F5F9)),
         contentAlignment = Alignment.TopCenter
     ) {
-        Surface(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 680.dp),
-            color = SheetPaper
+                .widthIn(max = 680.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp)
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                // Top Bar with back arrow & title
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(SlateNavy)
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RaisedIconBoxButton(
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.cd_back),
-                        bgColor = Color(0xFF3E556B),
-                        visualSize = 32.dp,
-                        iconSize = 18.dp,
-                        onClick = onBack,
-                        modifier = Modifier.testTag("settings_back_button")
+            // Unified Gradient Hero Header (Back Bar + Large Avatar + Status Pills + Quick Stats)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(DrawerBlueTop, SlateNavy, DrawerBlueBottom)
+                        )
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.menu_title),
-                        color = Color.White,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                // Scrollable text-row settings list
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(bottom = 24.dp)
-                ) {
-                    // Profile Summary Banner
+                    .padding(bottom = 18.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    // Top bar row
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(SummaryTint)
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        ProfileAvatarCircle(
-                            photoUrl = userPhotoUrl,
-                            email = userEmail,
-                            isGuest = state.isGuestMode,
-                            sizeDp = 50.dp
+                        RaisedIconBoxButton(
+                            icon = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back),
+                            bgColor = Color.White.copy(alpha = 0.16f),
+                            borderColor = Color.White.copy(alpha = 0.25f),
+                            visualSize = 32.dp,
+                            iconSize = 18.dp,
+                            onClick = onBack,
+                            modifier = Modifier.testTag("settings_back_button")
                         )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = stringResource(R.string.menu_title),
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Surface(
+                            color = Color.White.copy(alpha = 0.14f),
+                            shape = CircleShape,
+                            border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.28f))
+                        ) {
                             Text(
-                                text = if (state.isGuestMode) "Guest Mode (No Login)" else userEmail,
-                                fontSize = 14.sp,
+                                text = "v1.0",
+                                color = Color.White,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = SlateNavy,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = when {
-                                    state.isGuestMode -> "Saved locally on this phone • Login is optional"
-                                    state.isSynced -> "Cloud Sync active • Private to this Gmail"
-                                    else -> "Connecting to Cloud…"
-                                },
-                                fontSize = 11.sp,
-                                color = MutedText
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
                     }
-                    HorizontalDivider(thickness = 1.dp, color = Color(0xFFDDE3EA))
 
-                    // 1. Login Log / Account
-                    SettingsGroupHeading("Account & Login Log")
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    // Centered circular avatar with double ring accent
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(74.dp)
+                                .border(
+                                    width = 2.dp,
+                                    brush = Brush.linearGradient(
+                                        listOf(BrandRose.copy(alpha = 0.9f), Color.White.copy(alpha = 0.9f))
+                                    ),
+                                    shape = CircleShape
+                                )
+                                .padding(3.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ProfileAvatarCircle(
+                                photoUrl = userPhotoUrl,
+                                email = userEmail,
+                                isGuest = state.isGuestMode,
+                                sizeDp = 64.dp
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Text(
+                            text = if (state.isGuestMode) "Guest Mode" else userEmail,
+                            color = Color.White,
+                            fontSize = 15.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(modifier = Modifier.height(3.dp))
+
+                        Text(
+                            text = when {
+                                state.isGuestMode -> "Local Storage • Sign in anytime for Cloud Sync"
+                                else -> "Last Login: $lastSignInLabel"
+                            },
+                            color = Color.White.copy(alpha = 0.78f),
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Subtle live status chips row
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            HeroStatusChip(
+                                label = when {
+                                    state.isGuestMode -> "Offline Mode"
+                                    state.isSynced -> "Cloud Synced"
+                                    else -> "Connecting…"
+                                },
+                                dotColor = when {
+                                    state.isGuestMode -> Color(0xFFFBBF24)
+                                    state.isSynced -> Color(0xFF4ADE80)
+                                    else -> Color(0xFF60A5FA)
+                                }
+                            )
+                            HeroStatusChip(
+                                label = if (!state.isGuestMode && state.profile.driveAutoBackup) {
+                                    "Drive Backup On"
+                                } else {
+                                    "Drive Optional"
+                                },
+                                dotColor = if (!state.isGuestMode && state.profile.driveAutoBackup) {
+                                    Color(0xFF4ADE80)
+                                } else {
+                                    Color(0xFFCBD5E1)
+                                }
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        // Compact 3-column mini stats glass strip
+                        Surface(
+                            color = Color.White.copy(alpha = 0.11f),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.22f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                HeroStatCell(
+                                    label = "WORKERS",
+                                    value = state.workers.size.toString(),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                VerticalDivider(
+                                    modifier = Modifier.height(26.dp),
+                                    thickness = 0.75.dp,
+                                    color = Color.White.copy(alpha = 0.24f)
+                                )
+                                HeroStatCell(
+                                    label = "MONTH",
+                                    value = shortMonth,
+                                    modifier = Modifier.weight(1.2f)
+                                )
+                                VerticalDivider(
+                                    modifier = Modifier.height(26.dp),
+                                    thickness = 0.75.dp,
+                                    color = Color.White.copy(alpha = 0.24f)
+                                )
+                                HeroStatCell(
+                                    label = "APP LOCK",
+                                    value = if (appLockConfig.enabled) "ON" else "OFF",
+                                    valueColor = if (appLockConfig.enabled) Color(0xFF86EFAC) else Color.White.copy(alpha = 0.85f),
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Bottom subtle accent strip under hero
+            HorizontalDivider(thickness = 2.dp, color = BrandRose)
+
+            // Grouped elevated text-row cards
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // 1. Account & Login Log
+                SettingsSectionCard(title = "ACCOUNT & LOGIN LOG") {
                     if (state.isGuestMode) {
                         SettingsTextRow(
                             icon = Icons.AutoMirrored.Filled.Login,
                             title = "Sign in with Google / Gmail",
                             subtitle = "Enable Cloud Sync and Google Drive Backup",
                             iconTint = ActionDriveBlue,
+                            badgeText = "Recommended",
+                            badgeColor = ActionDriveBlue,
                             onClick = onOpenLogin,
-                            testTag = "settings_login_row"
+                            testTag = "settings_login_row",
+                            showDivider = false
                         )
                     } else {
                         SettingsTextRow(
@@ -256,24 +393,30 @@ fun SettingsScreen(
                         SettingsTextRow(
                             icon = Icons.Default.SwitchAccount,
                             title = "Switch Gmail Account",
-                            subtitle = "Open separate data for another account",
+                            subtitle = "Open separate private data for another account",
                             iconTint = ActionDriveBlue,
                             onClick = onSwitchAccount,
-                            testTag = "settings_switch_account_row"
+                            testTag = "settings_switch_account_row",
+                            showDivider = false
                         )
                     }
+                }
 
-                    // 2. Worker & Month
-                    SettingsGroupHeading("Worker & Month")
+                // 2. Worker & Month
+                SettingsSectionCard(title = "WORKER & MONTH") {
                     SettingsTextRow(
                         icon = Icons.Default.People,
                         title = "Select Worker",
                         subtitle = activeWorker?.name?.ifBlank { "Worker ${state.activeWorkerIndex + 1}" } ?: "Worker 1",
+                        iconTint = Color(0xFF0F766E),
+                        badgeText = "${state.activeWorkerIndex + 1}/${state.workers.size.coerceAtLeast(1)}",
+                        badgeColor = Color(0xFF0F766E),
                         onClick = { showWorkerPicker = true }
                     )
                     SettingsTextRow(
                         icon = Icons.Default.PersonAdd,
                         title = "Add Worker",
+                        iconTint = StatusPresentGreen,
                         onClick = onAddWorker,
                         testTag = "settings_add_worker_row"
                     )
@@ -281,6 +424,7 @@ fun SettingsScreen(
                         icon = Icons.Default.Edit,
                         title = "Edit Worker",
                         subtitle = activeWorker?.name?.ifBlank { "Current Worker" },
+                        iconTint = ActionDriveBlue,
                         onClick = onEditWorker,
                         testTag = "settings_edit_worker_row"
                     )
@@ -295,6 +439,7 @@ fun SettingsScreen(
                         icon = Icons.Default.CalendarMonth,
                         title = "Change Month",
                         subtitle = AttendanceCalculations.formatMonthLabel(state.selectedMonth, full = true),
+                        iconTint = Color(0xFF6366F1),
                         onClick = { showMonthDialog = true },
                         testTag = "settings_change_month_row"
                     )
@@ -302,17 +447,22 @@ fun SettingsScreen(
                         icon = Icons.Default.CurrencyRupee,
                         title = "Salary & OT Rate",
                         subtitle = rateLabel,
+                        iconTint = Color(0xFFD97706),
                         onClick = { showRateDialog = true },
-                        testTag = "settings_salary_rate_row"
+                        testTag = "settings_salary_rate_row",
+                        showDivider = false
                     )
+                }
 
-                    // 3. Cloud Sync & Drive Auto Backup
-                    SettingsGroupHeading("Cloud Sync & Google Drive")
+                // 3. Cloud Sync & Google Drive
+                SettingsSectionCard(title = "CLOUD SYNC & GOOGLE DRIVE") {
                     SettingsTextRow(
                         icon = Icons.Default.CloudDone,
                         title = "Cloud Sync",
-                        subtitle = if (state.isGuestMode) "Off (Local Mode — Sign in to enable)" else if (state.isSynced) "Active (Tap to sync now)" else "Connecting…",
-                        iconTint = if (state.isSynced) StatusPresentGreen else ActionDriveBlue,
+                        subtitle = if (state.isGuestMode) "Off (Local Mode — Sign in to enable)" else if (state.isSynced) "Active — Tap to sync now" else "Connecting…",
+                        iconTint = if (state.isSynced && !state.isGuestMode) StatusPresentGreen else ActionDriveBlue,
+                        badgeText = if (state.isGuestMode) "Off" else if (state.isSynced) "Active" else null,
+                        badgeColor = if (state.isSynced && !state.isGuestMode) StatusPresentGreen else MutedText,
                         onClick = onCloudSyncNow
                     )
                     SettingsTextRow(
@@ -323,34 +473,44 @@ fun SettingsScreen(
                             "Enable Google Drive Auto Backup"
                         },
                         subtitle = state.driveStatusText,
-                        iconTint = if (state.profile.driveAutoBackup) ActionDriveActiveGreen else ActionDriveBlue,
+                        iconTint = if (state.profile.driveAutoBackup && !state.isGuestMode) ActionDriveActiveGreen else ActionDriveBlue,
+                        badgeText = if (state.profile.driveAutoBackup && !state.isGuestMode) "Auto" else null,
+                        badgeColor = ActionDriveActiveGreen,
                         onClick = onDrivePrimaryClick,
-                        testTag = "settings_drive_backup_row"
+                        testTag = "settings_drive_backup_row",
+                        showDivider = true
                     )
                     SettingsTextRow(
                         icon = Icons.Default.CloudDownload,
                         title = "Restore from Google Drive",
                         iconTint = ActionDriveBlue,
-                        onClick = onDriveRestoreClick
+                        onClick = onDriveRestoreClick,
+                        showDivider = !state.isGuestMode && state.profile.driveAutoBackup
                     )
                     if (!state.isGuestMode && state.profile.driveAutoBackup) {
                         SettingsTextRow(
                             icon = Icons.Default.LockOpen,
                             title = "Disable Drive Auto Backup",
                             iconTint = MutedText,
-                            onClick = onDriveDisableClick
+                            onClick = onDriveDisableClick,
+                            showDivider = false
                         )
                     }
+                }
 
-                    // 4. App Lock (Optional)
-                    SettingsGroupHeading("App Lock (Optional)")
+                // 4. App Lock (Optional)
+                SettingsSectionCard(title = "APP LOCK (OPTIONAL)") {
                     if (!appLockConfig.enabled) {
                         SettingsTextRow(
                             icon = Icons.Default.Lock,
                             title = "Enable App Lock (PIN / Fingerprint)",
                             subtitle = "Off — you can use the app without a lock",
+                            iconTint = SlateNavy,
+                            badgeText = "Off",
+                            badgeColor = MutedText,
                             onClick = onEnableAppLock,
-                            testTag = "settings_enable_lock_row"
+                            testTag = "settings_enable_lock_row",
+                            showDivider = false
                         )
                     } else {
                         SettingsTextRow(
@@ -358,44 +518,54 @@ fun SettingsScreen(
                             title = "Change App Lock PIN",
                             subtitle = if (appLockConfig.biometricEnabled && biometricAvailable) "PIN + Fingerprint active" else "4-digit PIN active",
                             iconTint = StatusPresentGreen,
+                            badgeText = "Active",
+                            badgeColor = StatusPresentGreen,
                             onClick = onChangeAppLockPin
                         )
                         if (biometricAvailable) {
                             SettingsTextRow(
                                 icon = Icons.Default.Fingerprint,
                                 title = if (appLockConfig.biometricEnabled) "Disable Fingerprint Unlock" else "Enable Fingerprint Unlock",
+                                iconTint = ActionDriveBlue,
                                 onClick = onToggleAppLockBiometric
                             )
                         }
                         SettingsTextRow(
                             icon = Icons.Default.Lock,
                             title = "Lock App Now",
+                            iconTint = SlateNavy,
                             onClick = onLockAppNow
                         )
                         SettingsTextRow(
                             icon = Icons.Default.LockOpen,
                             title = "Disable App Lock",
                             iconTint = ActionDeleteRed,
-                            onClick = onDisableAppLock
+                            onClick = onDisableAppLock,
+                            showDivider = false
                         )
                     }
+                }
 
-                    // 5. Local Storage Backup / Restore
-                    SettingsGroupHeading("Local Storage Backup / Restore")
+                // 5. Local Storage Backup / Restore
+                SettingsSectionCard(title = "LOCAL BACKUP / RESTORE") {
                     SettingsTextRow(
                         icon = Icons.Default.Download,
                         title = "Save Local Backup (JSON)",
                         subtitle = state.lastSavedLabel,
+                        iconTint = Color(0xFF0284C7),
                         onClick = onExportBackupJson
                     )
                     SettingsTextRow(
                         icon = Icons.Default.FolderOpen,
                         title = "Restore Local Backup",
-                        onClick = onImportBackupJson
+                        iconTint = Color(0xFF0F766E),
+                        onClick = onImportBackupJson,
+                        showDivider = false
                     )
+                }
 
-                    // 6. Share, Social Media & GitHub
-                    SettingsGroupHeading("Share, Social Media & GitHub")
+                // 6. Share, Social Media & GitHub
+                SettingsSectionCard(title = "SHARE, SOCIAL MEDIA & GITHUB") {
                     SettingsTextRow(
                         icon = Icons.Default.Share,
                         title = "Share APK",
@@ -420,11 +590,17 @@ fun SettingsScreen(
                         icon = Icons.Default.Code,
                         title = "GitHub",
                         iconTint = SlateNavy,
-                        onClick = { onOpenUrl(linkGithub) }
+                        onClick = { onOpenUrl(linkGithub) },
+                        showDivider = false
                     )
+                }
 
-                    // 7. Bottom section: Log Out & Reset (always at the very end)
-                    SettingsGroupHeading("Account & Reset")
+                // 7. Account & Reset (always at the very end)
+                SettingsSectionCard(
+                    title = "ACCOUNT & RESET",
+                    borderColor = Color(0xFFFECACA),
+                    titleColor = ActionDeleteRed
+                ) {
                     if (state.isGuestMode) {
                         SettingsTextRow(
                             icon = Icons.AutoMirrored.Filled.Login,
@@ -452,12 +628,14 @@ fun SettingsScreen(
                         titleColor = ActionDeleteRed,
                         iconTint = ActionDeleteRed,
                         onClick = onResetMonth,
-                        testTag = "settings_reset_row"
+                        testTag = "settings_reset_row",
+                        showDivider = false
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    DeveloperCreditBadge()
-                    Spacer(modifier = Modifier.height(4.dp))
                 }
+
+                Spacer(modifier = Modifier.height(2.dp))
+                DeveloperCreditBadge()
+                Spacer(modifier = Modifier.height(4.dp))
             }
         }
     }
@@ -496,18 +674,95 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsGroupHeading(title: String) {
-    Text(
-        text = title,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.ExtraBold,
-        color = BrandRose,
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color(0xFFF6F8FA))
-            .padding(horizontal = 16.dp, vertical = 7.dp)
-    )
-    HorizontalDivider(thickness = 0.8.dp, color = Color(0xFFE5E7EB))
+private fun HeroStatusChip(
+    label: String,
+    dotColor: Color
+) {
+    Surface(
+        color = Color.White.copy(alpha = 0.14f),
+        shape = CircleShape,
+        border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.25f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .background(dotColor, CircleShape)
+            )
+            Text(
+                text = label,
+                color = Color.White,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeroStatCell(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    valueColor: Color = Color.White
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = value,
+            color = valueColor,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = label,
+            color = Color.White.copy(alpha = 0.72f),
+            fontSize = 8.5.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.6.sp,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun SettingsSectionCard(
+    title: String,
+    borderColor: Color = Color(0xFFE2E8F0),
+    titleColor: Color = BrandRose,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = title,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 0.7.sp,
+            color = titleColor,
+            modifier = Modifier.padding(start = 6.dp, bottom = 5.dp)
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Color.White,
+            shape = RoundedCornerShape(16.dp),
+            shadowElevation = 2.dp,
+            border = BorderStroke(0.9.dp, borderColor)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                content = content
+            )
+        }
+    }
 }
 
 @Composable
@@ -517,7 +772,10 @@ private fun SettingsTextRow(
     subtitle: String? = null,
     titleColor: Color = InkDark,
     iconTint: Color = SlateNavy,
+    badgeText: String? = null,
+    badgeColor: Color = ActionDriveBlue,
     testTag: String? = null,
+    showDivider: Boolean = true,
     onClick: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -526,16 +784,23 @@ private fun SettingsTextRow(
                 .fillMaxWidth()
                 .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
                 .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(14.dp))
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .background(iconTint.copy(alpha = 0.11f), RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
@@ -549,24 +814,45 @@ private fun SettingsTextRow(
                     Text(
                         text = subtitle,
                         fontSize = 11.sp,
+                        lineHeight = 14.sp,
                         color = MutedText,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
+            if (!badgeText.isNullOrBlank()) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Surface(
+                    color = badgeColor.copy(alpha = 0.11f),
+                    shape = CircleShape,
+                    border = BorderStroke(0.6.dp, badgeColor.copy(alpha = 0.30f))
+                ) {
+                    Text(
+                        text = badgeText,
+                        color = badgeColor,
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(4.dp))
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = Color(0xFF9CA3AF),
+                tint = Color(0xFF94A3B8),
                 modifier = Modifier.size(18.dp)
             )
         }
-        HorizontalDivider(
-            thickness = 0.6.dp,
-            color = Color(0xFFEAECEF),
-            modifier = Modifier.padding(start = 50.dp)
-        )
+        if (showDivider) {
+            HorizontalDivider(
+                thickness = 0.6.dp,
+                color = Color(0xFFF1F5F9),
+                modifier = Modifier.padding(start = 60.dp, end = 12.dp)
+            )
+        }
     }
 }
 
@@ -579,14 +865,14 @@ fun ProfileAvatarCircle(
     photoUrl: String?,
     email: String,
     isGuest: Boolean,
-    sizeDp: androidx.compose.ui.unit.Dp,
+    sizeDp: Dp,
     modifier: Modifier = Modifier
 ) {
     Surface(
         modifier = modifier.size(sizeDp),
         shape = CircleShape,
         color = if (isGuest) Color(0xFFE2E8F0) else ActionDriveBlue,
-        border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.85f)),
+        border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.90f)),
         shadowElevation = 3.dp
     ) {
         if (!photoUrl.isNullOrBlank() && !isGuest) {
