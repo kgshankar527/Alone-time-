@@ -214,7 +214,7 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (state.isGuestMode) "बिना लॉगिन (Guest Mode)" else userEmail,
+                                text = if (state.isGuestMode) "Guest Mode (No Login)" else userEmail,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = SlateNavy,
@@ -223,9 +223,9 @@ fun SettingsScreen(
                             )
                             Text(
                                 text = when {
-                                    state.isGuestMode -> "डेटा इस फ़ोन में लोकल सेव है • लॉगिन वैकल्पिक"
-                                    state.isSynced -> "Cloud Sync सक्रिय • डेटा केवल इसी Gmail में निजी"
-                                    else -> "Cloud से जुड़ रहा है…"
+                                    state.isGuestMode -> "Saved locally on this phone • Login is optional"
+                                    state.isSynced -> "Cloud Sync active • Private to this Gmail"
+                                    else -> "Connecting to Cloud…"
                                 },
                                 fontSize = 11.sp,
                                 color = MutedText
@@ -235,12 +235,12 @@ fun SettingsScreen(
                     HorizontalDivider(thickness = 1.dp, color = Color(0xFFDDE3EA))
 
                     // 1. Login Log / Account
-                    SettingsGroupHeading("लॉगिन और खाता (Login Log)")
+                    SettingsGroupHeading("Account & Login Log")
                     if (state.isGuestMode) {
                         SettingsTextRow(
                             icon = Icons.AutoMirrored.Filled.Login,
-                            title = "Google / Gmail से लॉगिन करें",
-                            subtitle = "Cloud Sync और Drive Backup के लिए लॉगिन करें",
+                            title = "Sign in with Google / Gmail",
+                            subtitle = "Enable Cloud Sync and Google Drive Backup",
                             iconTint = ActionDriveBlue,
                             onClick = onOpenLogin,
                             testTag = "settings_login_row"
@@ -248,15 +248,15 @@ fun SettingsScreen(
                     } else {
                         SettingsTextRow(
                             icon = Icons.Default.History,
-                            title = "लॉगिन लॉग (Last Login)",
+                            title = "Login Log (Last Login)",
                             subtitle = "$userEmail • $lastSignInLabel",
                             iconTint = SlateNavy,
                             onClick = onSwitchAccount
                         )
                         SettingsTextRow(
                             icon = Icons.Default.SwitchAccount,
-                            title = "Gmail खाता बदलें (Switch Account)",
-                            subtitle = "दूसरे दोस्त/Gmail का डेटा अलग खोलें",
+                            title = "Switch Gmail Account",
+                            subtitle = "Open separate data for another account",
                             iconTint = ActionDriveBlue,
                             onClick = onSwitchAccount,
                             testTag = "settings_switch_account_row"
@@ -264,63 +264,63 @@ fun SettingsScreen(
                     }
 
                     // 2. Worker & Month
-                    SettingsGroupHeading("वर्कर और महीना")
+                    SettingsGroupHeading("Worker & Month")
                     SettingsTextRow(
                         icon = Icons.Default.People,
-                        title = "वर्कर चुनें",
+                        title = "Select Worker",
                         subtitle = activeWorker?.name?.ifBlank { "Worker ${state.activeWorkerIndex + 1}" } ?: "Worker 1",
                         onClick = { showWorkerPicker = true }
                     )
                     SettingsTextRow(
                         icon = Icons.Default.PersonAdd,
-                        title = "नया वर्कर जोड़ें (Add Worker)",
+                        title = "Add Worker",
                         onClick = onAddWorker,
                         testTag = "settings_add_worker_row"
                     )
                     SettingsTextRow(
                         icon = Icons.Default.Edit,
-                        title = "वर्कर बदलें (Edit Worker)",
-                        subtitle = activeWorker?.name?.ifBlank { "वर्तमान वर्कर" },
+                        title = "Edit Worker",
+                        subtitle = activeWorker?.name?.ifBlank { "Current Worker" },
                         onClick = onEditWorker,
                         testTag = "settings_edit_worker_row"
                     )
                     SettingsTextRow(
                         icon = Icons.Default.Delete,
-                        title = "वर्कर हटाएँ (Remove Worker)",
+                        title = "Remove Worker",
                         iconTint = ActionDeleteRed,
                         onClick = onDeleteWorker,
                         testTag = "settings_delete_worker_row"
                     )
                     SettingsTextRow(
                         icon = Icons.Default.CalendarMonth,
-                        title = "महीना बदलें (Change Month)",
+                        title = "Change Month",
                         subtitle = AttendanceCalculations.formatMonthLabel(state.selectedMonth, full = true),
                         onClick = { showMonthDialog = true },
                         testTag = "settings_change_month_row"
                     )
                     SettingsTextRow(
                         icon = Icons.Default.CurrencyRupee,
-                        title = "सैलरी रेट / OT रेट (Salary Rate)",
+                        title = "Salary & OT Rate",
                         subtitle = rateLabel,
                         onClick = { showRateDialog = true },
                         testTag = "settings_salary_rate_row"
                     )
 
                     // 3. Cloud Sync & Drive Auto Backup
-                    SettingsGroupHeading("Cloud Sync और Google Drive")
+                    SettingsGroupHeading("Cloud Sync & Google Drive")
                     SettingsTextRow(
                         icon = Icons.Default.CloudDone,
                         title = "Cloud Sync",
-                        subtitle = if (state.isGuestMode) "बंद (लोकल मोड — लॉगिन करें)" else if (state.isSynced) "सक्रिय (अभी Sync करने के लिए टैप करें)" else "कनेक्ट हो रहा है…",
+                        subtitle = if (state.isGuestMode) "Off (Local Mode — Sign in to enable)" else if (state.isSynced) "Active (Tap to sync now)" else "Connecting…",
                         iconTint = if (state.isSynced) StatusPresentGreen else ActionDriveBlue,
                         onClick = onCloudSyncNow
                     )
                     SettingsTextRow(
                         icon = Icons.Default.AddToDrive,
                         title = if (state.profile.driveAutoBackup && !state.isGuestMode) {
-                            "Google Drive Backup अभी करें"
+                            "Backup to Google Drive Now"
                         } else {
-                            "Google Drive Auto Backup चालू करें"
+                            "Enable Google Drive Auto Backup"
                         },
                         subtitle = state.driveStatusText,
                         iconTint = if (state.profile.driveAutoBackup) ActionDriveActiveGreen else ActionDriveBlue,
@@ -329,77 +329,77 @@ fun SettingsScreen(
                     )
                     SettingsTextRow(
                         icon = Icons.Default.CloudDownload,
-                        title = "Google Drive से Restore करें",
+                        title = "Restore from Google Drive",
                         iconTint = ActionDriveBlue,
                         onClick = onDriveRestoreClick
                     )
                     if (!state.isGuestMode && state.profile.driveAutoBackup) {
                         SettingsTextRow(
                             icon = Icons.Default.LockOpen,
-                            title = "Drive Auto Backup बंद करें",
+                            title = "Disable Drive Auto Backup",
                             iconTint = MutedText,
                             onClick = onDriveDisableClick
                         )
                     }
 
                     // 4. App Lock (Optional)
-                    SettingsGroupHeading("ऐप लॉक (वैकल्पिक)")
+                    SettingsGroupHeading("App Lock (Optional)")
                     if (!appLockConfig.enabled) {
                         SettingsTextRow(
                             icon = Icons.Default.Lock,
-                            title = "ऐप लॉक चालू करें (PIN / Fingerprint)",
-                            subtitle = "बंद है — बिना लॉक के भी उपयोग कर सकते हैं",
+                            title = "Enable App Lock (PIN / Fingerprint)",
+                            subtitle = "Off — you can use the app without a lock",
                             onClick = onEnableAppLock,
                             testTag = "settings_enable_lock_row"
                         )
                     } else {
                         SettingsTextRow(
                             icon = Icons.Default.Edit,
-                            title = "ऐप लॉक PIN बदलें",
-                            subtitle = if (appLockConfig.biometricEnabled && biometricAvailable) "PIN + Fingerprint चालू है" else "4-अंक PIN चालू है",
+                            title = "Change App Lock PIN",
+                            subtitle = if (appLockConfig.biometricEnabled && biometricAvailable) "PIN + Fingerprint active" else "4-digit PIN active",
                             iconTint = StatusPresentGreen,
                             onClick = onChangeAppLockPin
                         )
                         if (biometricAvailable) {
                             SettingsTextRow(
                                 icon = Icons.Default.Fingerprint,
-                                title = if (appLockConfig.biometricEnabled) "Fingerprint अनलॉक बंद करें" else "Fingerprint अनलॉक चालू करें",
+                                title = if (appLockConfig.biometricEnabled) "Disable Fingerprint Unlock" else "Enable Fingerprint Unlock",
                                 onClick = onToggleAppLockBiometric
                             )
                         }
                         SettingsTextRow(
                             icon = Icons.Default.Lock,
-                            title = "ऐप अभी लॉक करें",
+                            title = "Lock App Now",
                             onClick = onLockAppNow
                         )
                         SettingsTextRow(
                             icon = Icons.Default.LockOpen,
-                            title = "ऐप लॉक बंद करें",
+                            title = "Disable App Lock",
                             iconTint = ActionDeleteRed,
                             onClick = onDisableAppLock
                         )
                     }
 
                     // 5. Local Storage Backup / Restore
-                    SettingsGroupHeading("लोकल स्टोरेज Backup / Restore")
+                    SettingsGroupHeading("Local Storage Backup / Restore")
                     SettingsTextRow(
                         icon = Icons.Default.Download,
-                        title = "लोकल Backup सेव करें (JSON)",
+                        title = "Save Local Backup (JSON)",
                         subtitle = state.lastSavedLabel,
                         onClick = onExportBackupJson
                     )
                     SettingsTextRow(
                         icon = Icons.Default.FolderOpen,
-                        title = "लोकल Backup Restore करें",
+                        title = "Restore Local Backup",
                         onClick = onImportBackupJson
                     )
 
                     // 6. Share, Social Media & GitHub
-                    SettingsGroupHeading("शेयर, सोशल मीडिया और GitHub")
+                    SettingsGroupHeading("Share, Social Media & GitHub")
                     SettingsTextRow(
                         icon = Icons.Default.Share,
-                        title = "APK शेयर करें (Share APK)",
-                        subtitle = "दोस्तों को सीधे APK फ़ाइल भेजें",
+                        title = "Share APK",
+                        subtitle = "Send the APK file directly to friends",
                         iconTint = Color(0xFF0F766E),
                         onClick = onShareApk,
                         testTag = "settings_share_apk_row"
@@ -424,11 +424,11 @@ fun SettingsScreen(
                     )
 
                     // 7. Bottom section: Log Out & Reset (always at the very end)
-                    SettingsGroupHeading("खाता और रीसेट")
+                    SettingsGroupHeading("Account & Reset")
                     if (state.isGuestMode) {
                         SettingsTextRow(
                             icon = Icons.AutoMirrored.Filled.Login,
-                            title = "लॉग आउट / Google लॉगिन स्क्रीन खोलें",
+                            title = "Log Out / Open Google Sign-In",
                             titleColor = ActionSignOutAmber,
                             iconTint = ActionSignOutAmber,
                             onClick = onOpenLogin,
@@ -437,7 +437,7 @@ fun SettingsScreen(
                     } else {
                         SettingsTextRow(
                             icon = Icons.AutoMirrored.Filled.Logout,
-                            title = "लॉग आउट (Log Out)",
+                            title = "Log Out",
                             subtitle = userEmail,
                             titleColor = ActionSignOutAmber,
                             iconTint = ActionSignOutAmber,
@@ -447,7 +447,7 @@ fun SettingsScreen(
                     }
                     SettingsTextRow(
                         icon = Icons.Default.Refresh,
-                        title = "इस महीने का डेटा रीसेट करें (Reset)",
+                        title = "Reset Month Data",
                         subtitle = AttendanceCalculations.formatMonthLabel(state.selectedMonth, full = true),
                         titleColor = ActionDeleteRed,
                         iconTint = ActionDeleteRed,
@@ -626,7 +626,7 @@ private fun SelectWorkerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("वर्कर चुनें", fontWeight = FontWeight.Bold) },
+        title = { Text("Select Worker", fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -666,7 +666,7 @@ private fun ChangeMonthDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("महीना बदलें", fontWeight = FontWeight.Bold) },
+        title = { Text("Change Month", fontWeight = FontWeight.Bold) },
         text = {
             Surface(
                 color = SummaryTint,
@@ -704,7 +704,7 @@ private fun ChangeMonthDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("ठीक है")
+                Text("Done")
             }
         }
     )
@@ -722,7 +722,7 @@ private fun EditSalaryRatesDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("सैलरी रेट और OT रेट", fontWeight = FontWeight.Bold) },
+        title = { Text("Salary & OT Rate", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -737,7 +737,7 @@ private fun EditSalaryRatesDialog(
                     value = otText,
                     onValueChange = { otText = it.filter { ch -> ch.isDigit() || ch == '.' }.take(8) },
                     label = { Text(stringResource(R.string.label_ot_rate)) },
-                    placeholder = { Text("खाली छोड़ने पर Rate ÷ 8") },
+                    placeholder = { Text("Leave blank for Rate ÷ 8") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()

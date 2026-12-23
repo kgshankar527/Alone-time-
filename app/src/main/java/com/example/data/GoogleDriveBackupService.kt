@@ -68,18 +68,18 @@ class GoogleDriveBackupService(private val context: Context) {
                 if (pending != null) {
                     DriveAuthOutcome.ResolutionRequired(pending)
                 } else {
-                    DriveAuthOutcome.Failed("Drive अनुमति dialog उपलब्ध नहीं हो सका।")
+                    DriveAuthOutcome.Failed("Drive permission dialog could not be opened.")
                 }
             } else {
                 val token = result.accessToken
                 if (!token.isNullOrBlank()) {
                     DriveAuthOutcome.Authorized(token)
                 } else {
-                    DriveAuthOutcome.Failed("Google Drive access token नहीं मिला।")
+                    DriveAuthOutcome.Failed("Google Drive access token was not returned.")
                 }
             }
         } catch (e: Exception) {
-            DriveAuthOutcome.Failed(formatDriveError(e.localizedMessage ?: "Google Drive अनुमति असफल रही।"))
+            DriveAuthOutcome.Failed(formatDriveError(e.localizedMessage ?: "Google Drive authorization failed."))
         }
     }
 
@@ -173,7 +173,7 @@ class GoogleDriveBackupService(private val context: Context) {
             val fileId = knownFileId?.takeIf { it.isNotBlank() }
                 ?: findExistingBackupFileId(accessToken)
                 ?: return@withContext Result.failure(
-                    IllegalStateException("Google Drive पर कोई Backup फ़ाइल नहीं मिली।")
+                    IllegalStateException("No backup file found on Google Drive.")
                 )
 
             val request = Request.Builder()
@@ -191,11 +191,11 @@ class GoogleDriveBackupService(private val context: Context) {
                 }
                 val payload = backupAdapter.fromJson(body)
                     ?: return@withContext Result.failure(
-                        IllegalStateException("Backup फ़ाइल सही JSON प्रारूप में नहीं है।")
+                        IllegalStateException("Backup file is not valid JSON.")
                     )
                 if (!AttendanceCalculations.isValidBackup(payload)) {
                     return@withContext Result.failure(
-                        IllegalStateException("Backup फ़ाइल मान्य सीमा से बाहर है।")
+                        IllegalStateException("Backup file exceeds allowed limits.")
                     )
                 }
                 Result.success(payload)
@@ -208,7 +208,7 @@ class GoogleDriveBackupService(private val context: Context) {
     private fun formatDriveError(raw: String): String {
         val lower = raw.lowercase()
         return if (lower.contains("403") || lower.contains("access_denied") || lower.contains("accessnotconfigured")) {
-            "Error 403 (access_denied): Google Cloud Console में (1) अपना Gmail Test User में जोड़ें या App Publish करें, (2) Google Drive API चालू करें, और (3) drive.file scope जोड़ें।"
+            "Error 403 (access_denied): In Google Cloud Console, (1) add your Gmail as a Test User or publish the app, (2) enable Google Drive API, and (3) add the drive.file scope."
         } else {
             raw
         }
@@ -222,7 +222,7 @@ class GoogleDriveBackupService(private val context: Context) {
         }
         val detail = parsedMsg.ifBlank { body.take(180) }
         return if (code == 403 || detail.lowercase().contains("access_denied") || detail.lowercase().contains("drive api")) {
-            "Drive $action Error 403 (access_denied): Google Cloud Console में Google Drive API चालू करें और OAuth Consent Screen (Test Users में अपना Gmail / drive.file scope) जाँचें।"
+            "Drive $action Error 403 (access_denied): Enable Google Drive API in Google Cloud Console and verify OAuth Consent Screen (Test Users / drive.file scope)."
         } else {
             "Drive $action HTTP $code: $detail"
         }
@@ -233,9 +233,9 @@ class GoogleDriveBackupService(private val context: Context) {
     fun deserializeBackup(json: String): Result<AttendanceBackupPayload> {
         return try {
             val payload = backupAdapter.fromJson(json)
-                ?: return Result.failure(IllegalArgumentException("अमान्य JSON फ़ाइल।"))
+                ?: return Result.failure(IllegalArgumentException("Invalid JSON file."))
             if (!AttendanceCalculations.isValidBackup(payload)) {
-                return Result.failure(IllegalArgumentException("बैकअप डेटा अमान्य है।"))
+                return Result.failure(IllegalArgumentException("Backup data is invalid."))
             }
             Result.success(payload)
         } catch (e: Exception) {

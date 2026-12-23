@@ -178,21 +178,21 @@ fun AuthScreen(
                     icon = Icons.Default.Sync,
                     tint = ActionDriveBlue,
                     title = "Google Login & Cloud Sync",
-                    subtitle = "हर वर्कर की हाज़िरी और सैलरी सुरक्षित रूप से sync रहती है"
+                    subtitle = "Every worker's attendance and salary stay synced securely"
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 FeatureHighlightRow(
                     icon = Icons.Default.CloudUpload,
                     tint = StatusPresentGreen,
                     title = "Google Drive Auto Backup",
-                    subtitle = "बदलाव होते ही Drive में JSON बैकअप और आसान रीस्टोर"
+                    subtitle = "Automatic JSON backup to Drive on every change with easy restore"
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 FeatureHighlightRow(
                     icon = Icons.Default.PictureAsPdf,
                     tint = BrandRose,
                     title = "PDF, Salary Sheet & WhatsApp",
-                    subtitle = "1–31 कार्ड, मासिक सैलरी रिपोर्ट और एक-टैप शेयरिंग"
+                    subtitle = "1–31 card, monthly salary report, and one-tap sharing"
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -225,7 +225,7 @@ fun AuthScreen(
                     cornerRadius = 10.dp,
                     enabled = !isLoading,
                     isLoading = isLoading || checkingAuto,
-                    loadingText = if (checkingAuto) "जाँच रहे हैं…" else "लॉगिन हो रहा है…",
+                    loadingText = if (checkingAuto) "Checking…" else "Signing in…",
                     onClick = {
                         errorMessage = null
                         isLoading = true
@@ -258,14 +258,14 @@ fun AuthScreen(
                     modifier = Modifier.testTag("skip_login_button")
                 ) {
                     Text(
-                        text = "Skip Login (बिना लॉगिन जारी रखें)",
+                        text = "Skip Login (Continue Offline)",
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.5.sp
                     )
                 }
                 Text(
-                    text = "बिना लॉगिन आपका डेटा फ़ोन में लोकल सेव रहेगा • बाद में Gmail से लॉगिन कर सकते हैं",
+                    text = "Without login, your data stays saved locally on this phone • You can sign in with Gmail anytime",
                     style = MaterialTheme.typography.bodySmall,
                     color = MutedText,
                     textAlign = TextAlign.Center

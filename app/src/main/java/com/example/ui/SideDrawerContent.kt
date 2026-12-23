@@ -171,7 +171,7 @@ fun SideDrawerContent(
 
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "बाकी सभी सेटिंग्स ऊपर गोल प्रोफ़ाइल फ़ोटो पर क्लिक करके खोलें।",
+            text = "Open all other settings by tapping the circular profile avatar at the top.",
             color = Color.White.copy(alpha = 0.85f),
             fontSize = 11.sp,
             textAlign = TextAlign.Center,

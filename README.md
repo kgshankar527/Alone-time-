@@ -2,16 +2,17 @@
 
 # 📋 Attendance Card
 
-**डिजिटल हाज़िरी कार्ड, मासिक सैलरी शीट, Google Cloud Sync और Google Drive Auto Backup ऐप**  
-*A modern, fast, multi-user Android attendance ledger & salary management app built with Kotlin & Jetpack Compose.*
+**Digital Attendance Card, Monthly Salary Sheet, Google Cloud Sync & Google Drive Auto Backup**  
+*A fast, multi-user Android attendance ledger & salary management app built with Kotlin & Jetpack Compose.*
 
 <br />
 
 <!-- Status & Metadata Badges -->
 ![Build Status](https://img.shields.io/badge/Build-Successful-22c55e?style=for-the-badge&logo=checkmarx&logoColor=white)
+![Language](https://img.shields.io/badge/App%20Language-English-0284c7?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/Platform-Android%20(API%2024%2B)-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![Version](https://img.shields.io/badge/Version-1.0-1e3a8a?style=for-the-badge)
-![Date](https://img.shields.io/badge/Updated-21%20Dec%202026-f59e0b?style=for-the-badge&logo=calendar&logoColor=white)
+![Date](https://img.shields.io/badge/Updated-23%20Dec%202026-f59e0b?style=for-the-badge&logo=calendar&logoColor=white)
 ![Built With](https://img.shields.io/badge/Built%20with-Google%20AI%20Studio-4285F4?style=for-the-badge&logo=google&logoColor=white)
 
 <br />
@@ -37,17 +38,17 @@
 
 ---
 
-## 📌 प्रोजेक्ट के बारे में (About the Project)
+## 📌 About the Project
 
-**Attendance Card** छोटे व्यवसायों, फैक्ट्रियों, ठेकेदारों और टीम मैनेजरों के लिए बनाया गया एक प्रोफ़ेशनल Android ऐप है। यह पारंपरिक काग़ज़ के हाज़िरी कार्ड को एक स्मार्ट **1–31 डिजिटल स्प्रेडशीट कार्ड** में बदलता है — जहाँ आप हर वर्कर की रोज़ाना हाज़िरी (`P / A / ½`), ओवरटाइम (`All Time`), अग्रिम/उपादेयता (`₹`), और हस्ताक्षर मैनेज कर सकते हैं, और सैलरी अपने-आप कैलकुलेट हो जाती है।
+**Attendance Card** is a clean, professional Android application built for small businesses, factories, contractors, and team managers. It replaces traditional paper attendance cards with a compact **1–31 digital spreadsheet ledger** — track daily attendance (`P / A / ½`), overtime hours (`OT Hrs`), advances (`₹`), and signatures, with automatic salary calculation.
 
-हर उपयोगकर्ता अपने **अलग Gmail अकाउंट** से लॉगिन कर सकता है (जिससे सभी का डेटा अलग और निजी रहता है), **या** बिना लॉगिन किए **Skip Login (ऑफ़लाइन लोकल मोड)** में भी तुरंत ऐप इस्तेमाल कर सकता है।
+Every user can sign in with their own **Google / Gmail account** (keeping each person's data completely private and separated), **or** tap **Skip Login (Continue Offline)** to use the app immediately with local device storage.
 
 ---
 
-## 📱 ऐप स्क्रीनशॉट्स (App Preview)
+## 📱 App Preview
 
-> *UI Preview mockups showcasing the core screens of Attendance Card.*
+> *UI preview mockups showcasing the core screens of Attendance Card.*
 
 | 🔐 Login & Skip Login | 📋 1–31 Attendance Card | ⚙️ Profile & Settings | 📊 Monthly Salary Sheet |
 | :---: | :---: | :---: | :---: |
@@ -55,39 +56,39 @@
 
 ---
 
-## ✨ मुख्य फ़ीचर्स (Key Features)
+## ✨ Key Features
 
-### 🧾 डिजिटल हाज़िरी व सैलरी कार्ड
-- **कॉम्पैक्ट 1–31 टेबल:** एक स्क्रीन पर ज़्यादा तारीख़ें दिखाने वाला साफ़ लेजर डिज़ाइन (`Date`, `P/A`, `All Time`, `उपादेयता ₹`, `Sign`)।
-- **ऑटो सैलरी कैलकुलेशन:** `Present`, `Half`, `All Time (OT)`, `Gross Pay`, `उपादेयता (-)`, और `Net Salary` तुरंत अपडेट होते हैं।
-- **कस्टमाइज़ेबल कार्ड:** कंपनी का नाम, पता, वॉटरमार्क इनिशियल्स, वर्कर व अधिकृत हस्ताक्षर (Worker & Authorized Signature)।
-- **3D उभरे हुए बटन:** आसान और तेज़ उपयोग के लिए कॉम्पैक्ट और सुलभ (`48.dp` touch target) बटन्स।
+### 🧾 Digital Attendance & Salary Card
+- **Compact 1–31 Table:** Clean ledger layout showing more dates on one screen (`Date`, `P/A`, `OT Hrs`, `Advance (₹)`, `Sign`).
+- **Auto Salary Calculation:** Real-time totals for `Present`, `Half`, `OT Hrs`, `Gross Pay`, `Advance (-)`, and `Net Salary`.
+- **Customizable Header & Signatures:** Edit company name, address, watermark initials, Worker Signature, and Authorized Signature.
+- **Raised 3D Controls:** Compact, crisp raised buttons with accessible `48.dp` touch targets.
 
-### 👥 मल्टी-यूज़र लॉगिन व Skip Login (ऑफ़लाइन मोड)
-- **Google Sign-In (Credential Manager):** हर दोस्त/यूज़र अपने अलग Gmail से लॉगिन कर सकता है — हर खाते का डेटा Firebase Firestore (`/users/{uid}`) में अलग और सुरक्षित रहता है।
-- **Skip Login (Guest Mode):** बिना Gmail लॉगिन के भी ऐप खोलकर फ़ोन में लोकल JSON स्टोरेज के साथ इस्तेमाल किया जा सकता है।
-- **गोल प्रोफ़ाइल फ़ोटो अवतार:** Gmail लॉगिन करने पर कार्ड के ऊपर बाएँ कोने में Google अकाउंट की फ़ोटो दिखती है।
+### 👥 Multi-User Login & Offline Skip Login
+- **Google Sign-In (Credential Manager):** Every user gets isolated, private cloud data under Firebase Firestore (`/users/{uid}`).
+- **Skip Login (Guest Mode):** Works offline right away using local JSON storage (`AttendanceLocalStore`) with zero login required.
+- **Circular Profile Avatar:** Displays the signed-in Google account photo in the card header.
 
-### ⚙️ साफ़ टेक्स्ट-रो सेटिंग्स व साइड बार
-- **प्रोफ़ाइल सेटिंग्स स्क्रीन (टेक्स्ट-रो):** ऊपर गोल अवतार पर टैप करने पर अकाउंट/लॉगिन लॉग, वर्कर व महीना प्रबंधन (जोड़ें/बदलें/हटाएँ/रेट), Cloud Sync, Drive Auto Backup, App Lock, लोकल बैकअप/रीस्टोर, APK शेयर, सोशल मीडिया व GitHub लिंक्स, और अंत में **Log Out** व **Reset Month Data** मिलते हैं।
-- **सिम्पल साइड बार (Card Controls):** केवल कार्ड कंट्रोल बटन्स — `Hide/Show Section`, `Hide/Show Calc`, `Print / PDF`, `All Report`, और `WhatsApp Photo`।
+### ⚙️ Clean Text-Row Settings & Focused Side Drawer
+- **Profile Settings (Text Rows):** Tap the circular profile avatar to manage Account/Login Log, Workers & Month (add/edit/remove worker, change month, salary/OT rate), Cloud Sync, Google Drive Auto Backup, Optional App Lock, Local JSON Backup/Restore, Share APK, Social Links, and **Log Out / Reset Month Data** at the bottom.
+- **Side Drawer (Card Controls Only):** `Hide/Show Section`, `Hide/Show Calc`, `Print / PDF`, `All Report`, and `WhatsApp Photo`.
 
-### ☁️ Cloud Sync, Drive Auto Backup & सुरक्षा
-- **Google Drive Auto Backup:** हर बदलाव पर यूज़र के अपने Google Drive (`drive.file` scope) में सुरक्षित JSON बैकअप और आसान रीस्टोर।
-- **लोकल JSON Backup / Restore:** Android Storage Access Framework (SAF) से बिना अतिरिक्त स्टोरेज परमिशन के बैकअप सेव व रीस्टोर करें।
-- **वैकल्पिक ऐप लॉक (Optional App Lock):** 4-अंक PIN (salted PBKDF2 hashing) + Fingerprint/Biometric अनलॉक सपोर्ट (डिफ़ॉल्ट रूप से बंद, यूज़र अपनी मर्ज़ी से चालू कर सकता है)।
+### ☁️ Cloud Sync, Drive Auto Backup & Security
+- **Google Drive Auto Backup:** Backs up JSON snapshots to the user's own Google Drive (`drive.file` scope) with conflict-aware restore.
+- **Local JSON Backup / Restore:** Zero-permission Android Storage Access Framework (SAF) export and import.
+- **Optional App Lock:** Salted PBKDF2 4-digit PIN + optional Fingerprint/Biometric unlock (off by default).
 
-### 📤 रिपोर्ट, प्रिंट और शेयरिंग
-- **Monthly Salary Sheet:** सभी वर्कर्स की महीनेवार सैलरी रिपोर्ट और `Grand Total`।
-- **Print / PDF:** व्यक्तिगत हाज़िरी कार्ड और मासिक सैलरी शीट को PDF में प्रिंट/सेव करें।
-- **WhatsApp Photo:** एक टैप में वर्कर कार्ड की फोटो सीधे WhatsApp पर शेयर करें।
-- **Share APK:** ऐप को सीधे दोस्तों के साथ APK फ़ाइल के रूप में शेयर करें (`FileProvider`)।
+### 📤 Reports, Printing & Sharing
+- **Monthly Salary Sheet:** All-worker monthly report with Grand Total.
+- **Print / PDF:** Generate clean printable PDFs for individual cards and monthly salary sheets.
+- **WhatsApp Photo:** One-tap card photo sharing to WhatsApp.
+- **Share APK:** Share the installed APK file directly via `FileProvider`.
 
 ---
 
-## 🛠️ टेक्नोलॉजी व लाइब्रेरीज़ (Tech Stack)
+## 🛠️ Tech Stack
 
-| श्रेणी | टेक्नोलॉजी / लाइब्रेरी | वर्ज़न |
+| Category | Technology / Library | Version |
 | :--- | :--- | :--- |
 | **Language** | Kotlin | `2.4.21` |
 | **UI Framework** | Jetpack Compose + Material Design 3 | BOM `2026.06.01` |
@@ -99,85 +100,63 @@
 | **Local Storage** | AndroidX DataStore Preferences & Local JSON Store | `1.1.7` |
 | **Security** | AndroidX Biometric + PBKDF2WithHmacSHA256 | `1.1.0` |
 | **Image Loading** | Coil Compose | `2.7.0` |
-| **Development Tool** | Google AI Studio + GitHub Actions CI | `build-apk.yml` |
+| **CI / Release** | GitHub Actions (`build-apk.yml`) | Debug APK + Play Store AAB |
 
 ---
 
-## 📂 प्रोजेक्ट स्ट्रक्चर (Project Structure)
+## 📦 Google Play Store Build (Signed APK & AAB)
 
-```text
-Vp-Attendance-Card-/
-├── .github/workflows/
-│   └── build-apk.yml                # Automated GitHub Actions APK build
-├── docs/screenshots/                # README preview screenshots
-│   ├── login_screen.jpg
-│   ├── attendance_card.jpg
-│   ├── settings_screen.jpg
-│   └── monthly_report.jpg
-├── app/src/main/java/com/example/
-│   ├── MainActivity.kt              # Edge-to-edge host, Auth/Guest/Lock routing
-│   ├── data/
-│   │   ├── AppLockManager.kt        # Optional PIN (PBKDF2) & Biometric lock manager
-│   │   ├── AttendanceLocalStore.kt  # Guest/offline local JSON persistence
-│   │   ├── AttendanceModels.kt      # Workers, records, profile & salary calculations
-│   │   ├── AttendanceRepository.kt  # Cloud Firestore per-user CRUD & listeners
-│   │   ├── AuthHelper.kt            # Credential Manager Google Sign-In helper
-│   │   ├── FirestoreErrorHandler.kt # Structured Firestore error messages
-│   │   └── GoogleDriveBackupService.kt # Google Drive OAuth & JSON backup/restore
-│   ├── export/
-│   │   └── CardExportHelper.kt      # PDF printing, WhatsApp photo & APK sharing
-│   └── ui/
-│       ├── AppLockScreen.kt         # PIN & Biometric unlock UI + dialogs
-│       ├── AttendanceCardScreen.kt  # Compact 1–31 ledger card screen
-│       ├── AttendanceDialogs.kt     # Company, Worker, Sign & Conflict dialogs
-│       ├── AttendanceViewModel.kt   # State management (Cloud & Guest modes)
-│       ├── AuthScreen.kt            # Google Sign-In & Skip Login screen
-│       ├── MonthlyReportScreen.kt   # All-worker salary sheet & Grand Total
-│       ├── RaisedControls.kt        # 3D raised buttons & accessible touch targets
-│       ├── SettingsScreen.kt        # Circular avatar & text-row settings screen
-│       └── SideDrawerContent.kt     # Card Controls raised buttons drawer
-├── firestore.rules                  # Per-user zero-trust security rules
-├── firebase.json
-└── README.md
-```
+The GitHub Actions workflow `.github/workflows/build-apk.yml` builds:
+- **`Attendance-Card.apk`** — Debug APK (always built on every push)
+- **`Attendance-Card-Release.apk`** — Signed Release APK (for direct distribution)
+- **`Attendance-Card-PlayStore.aab`** — Signed Android App Bundle (for **Google Play Console**)
 
----
-
-## 🚀 बिल्ड और सेटअप (Build & Setup)
-
-1. **Repo क्लोन करें:**
+### How to Enable Signed Release APK & AAB on GitHub Actions
+1. **Generate your upload keystore (once on your PC):**
    ```bash
-   git clone https://github.com/kgshankar527/Vp-Attendance-Card-.git
-   cd Vp-Attendance-Card-
+   keytool -genkey -v -keystore my-upload-key.jks \
+     -keyalg RSA -keysize 2048 -validity 10000 -alias upload
    ```
-2. **Android Studio** में प्रोजेक्ट खोलें और Gradle Sync होने दें (या सीधे GitHub Actions टैब से `build-apk.yml` चलाकर APK डाउनलोड करें)।
-3. **Firebase / Google Drive सेटअप (वैकल्पिक यदि अपना प्रोजेक्ट इस्तेमाल करें):**
-   - `app/google-services.json` में अपनी Firebase प्रोजेक्ट कॉन्फ़िगरेशन रखें।
-   - Google Cloud Console में **Google Drive API** सक्षम करें और OAuth Consent Screen पर `drive.file` स्कोप जोड़ें।
-   - App बिना Firebase/Login के भी **Skip Login (ऑफ़लाइन मोड)** में पूरी तरह काम करता है।
-4. **APK Build कमांड:**
+2. **Convert it to Base64:**
    ```bash
-   ./gradlew assembleDebug
+   # Linux / macOS
+   base64 -w 0 my-upload-key.jks > upload_key_base64.txt
+   # Windows PowerShell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("my-upload-key.jks")) | Set-Content upload_key_base64.txt
+   ```
+3. **Add these 3 GitHub Repository Secrets** (*Settings → Secrets and variables → Actions → New repository secret*):
+   - `RELEASE_KEYSTORE_BASE64` — full contents of `upload_key_base64.txt`
+   - `STORE_PASSWORD` — keystore password you chose
+   - `KEY_PASSWORD` — key password you chose
+4. **Push to `main` (or click *Run workflow* in Actions):**
+   Download `Attendance-Card-PlayStore.aab` and `Attendance-Card-Release.apk` from **Actions Artifacts** or **GitHub Releases**.
+5. **Local Gradle build commands (optional):**
+   ```bash
+   ./gradlew :app:assembleRelease
+   ./gradlew :app:bundleRelease
    ```
 
+> **Important:** Register the **upload key SHA-1** and **Play App Signing SHA-1** in Firebase Console so Google Sign-In works seamlessly on Play Store installs.
+
 ---
 
-## 📊 प्रोजेक्ट सारांश (Project Info)
+## 📊 Project Info
 
-| विवरण | जानकारी |
+| Detail | Value |
 | :--- | :--- |
 | **App Name** | Attendance Card |
 | **Application ID** | `com.aistudio.attendancecard.vpkghs` |
+| **App Language** | English |
 | **Owner / Developer** | **Gauri Shankar Katara** ([@kgshankar527](https://github.com/kgshankar527)) |
 | **Live App Demo** | [Open Live Demo](https://ais-pre-g32eay24bxp24uwdepz4gt-1042779978004.asia-southeast1.run.app) |
 | **Built With** | Google AI Studio |
 | **Version** | `1.0` (`versionCode: 1`) |
-| **Last Updated** | `21 December 2026` |
+| **Last Updated** | `23 December 2026` |
 | **Build Status** | ✅ Successful |
 
 ---
 
-## 👨‍💻 ओनर और संपर्क (Owner & Connect)
+## 👨‍💻 Owner & Connect
 
 <div align="center">
 
@@ -191,6 +170,6 @@ Vp-Attendance-Card-/
 
 <br />
 
-*⭐ अगर आपको यह प्रोजेक्ट पसंद आए, तो GitHub पर Star ज़रूर दें!*
+*⭐ If you find this project useful, please give it a Star on GitHub!*
 
 </div>

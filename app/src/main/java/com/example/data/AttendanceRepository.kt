@@ -30,7 +30,7 @@ class AttendanceRepository(private val db: FirebaseFirestore) {
 
     private fun requireUserId(): String =
         auth.currentUser?.uid
-            ?: throw IllegalStateException("Google से लॉगिन करना आवश्यक है।")
+            ?: throw IllegalStateException("Google Sign-In is required.")
 
     private fun profileDoc(uid: String) =
         db.collection("users").document(uid).collection("profile").document("company")

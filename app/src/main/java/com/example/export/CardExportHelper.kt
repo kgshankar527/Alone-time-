@@ -72,7 +72,7 @@ object CardExportHelper {
                     clipData = clip
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 },
-                "Attendance Card Photo Share करें"
+                "Share Attendance Card Photo"
             )
         }
         context.startActivity(chooser)
@@ -108,7 +108,7 @@ object CardExportHelper {
                 clipData = ClipData.newRawUri("Attendance_Card.apk", uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            val chooser = Intent.createChooser(sendIntent, "APK Share करें")
+            val chooser = Intent.createChooser(sendIntent, "Share APK")
             context.startActivity(chooser)
             Result.success(Unit)
         } catch (e: Exception) {
@@ -327,7 +327,7 @@ object CardExportHelper {
         val tableRight = width - 36f * scale
         val tableWidth = tableRight - tableLeft
         val colFractions = floatArrayOf(0f, 0.12f, 0.32f, 0.52f, 0.76f, 1.0f)
-        val headers = arrayOf("Date", "P / A", "All Time", "उपादेयता (₹)", "Sign")
+        val headers = arrayOf("Date", "P / A", "OT Hrs", "Advance (₹)", "Sign")
 
         val tableTop = 168f * scale
         val headerH = 34f * scale
@@ -410,7 +410,7 @@ object CardExportHelper {
         )
         sumPaint.color = Color.parseColor("#B03060")
         canvas.drawText(
-            "Eff. Days: ${AttendanceCalculations.formatNumber(summary.effectiveDays)}    Gross: ${AttendanceCalculations.formatInr(summary.grossPay)}    उपादेयता: ${AttendanceCalculations.formatInr(summary.totalUpad)}    Net Salary: ${AttendanceCalculations.formatInr(summary.netSalary)}",
+            "Eff. Days: ${AttendanceCalculations.formatNumber(summary.effectiveDays)}    Gross: ${AttendanceCalculations.formatInr(summary.grossPay)}    Advance: ${AttendanceCalculations.formatInr(summary.totalUpad)}    Net Salary: ${AttendanceCalculations.formatInr(summary.netSalary)}",
             40f * scale,
             sumTop + 44f * scale,
             sumPaint
@@ -465,7 +465,7 @@ object CardExportHelper {
         }
         canvas.drawText(profile.companyName.ifBlank { "MONTHLY SALARY SHEET" }, width / 2f, 40f, title)
         canvas.drawText(
-            "सभी वर्कर्स की मासिक सैलरी शीट — ${AttendanceCalculations.formatMonthLabel(monthKey, full = true)}",
+            "Monthly Salary Sheet (All Workers) — ${AttendanceCalculations.formatMonthLabel(monthKey, full = true)}",
             width / 2f,
             60f,
             sub
@@ -475,7 +475,7 @@ object CardExportHelper {
         val right = width - 24f
         val totalW = right - left
         val weights = floatArrayOf(0.04f, 0.21f, 0.08f, 0.07f, 0.05f, 0.05f, 0.05f, 0.06f, 0.06f, 0.09f, 0.08f, 0.09f, 0.07f)
-        val headers = arrayOf("#", "Worker Name", "ID", "Rate", "P", "½", "A", "Eff.", "OT", "Gross", "उपादेयता", "Net", "Sign")
+        val headers = arrayOf("#", "Worker Name", "ID", "Rate", "P", "½", "A", "Eff.", "OT", "Gross", "Advance", "Net", "Sign")
 
         var y = 82f
         val rowH = 22f
@@ -556,7 +556,7 @@ object CardExportHelper {
         canvas.drawRect(left, y, right, y + rowH + 2f, footBg)
         canvas.drawRect(left, y, right, y + rowH + 2f, grid)
         val totals = arrayOf(
-            "", "कुल योग (Grand Total):", "", "",
+            "", "Grand Total:", "", "",
             "$sumP", "$sumH", "$sumA",
             AttendanceCalculations.formatNumber(sumEff),
             AttendanceCalculations.formatNumber(sumOt),

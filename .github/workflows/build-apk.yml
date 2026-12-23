@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK & Play Store AAB
 
 on:
   push:
@@ -11,8 +11,8 @@ permissions:
   contents: write
 
 jobs:
-  build-apk:
-    name: Build Attendance Card APK
+  build-android:
+    name: Build Attendance Card APK & AAB
     runs-on: ubuntu-latest
 
     steps:
@@ -79,27 +79,82 @@ jobs:
             echo "gradlew not found in repo; building with setup-gradle 9.3.1"
             gradle :app:assembleDebug --no-daemon
           fi
+          cp app/build/outputs/apk/debug/app-debug.apk Attendance-Card.apk
 
-      - name: Rename APK for easy download
-        run: cp app/build/outputs/apk/debug/app-debug.apk Attendance-Card.apk
-
-      - name: Upload APK as Workflow Artifact
+      - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Attendance-Card-APK
+          name: Attendance-Card-Debug-APK
           path: Attendance-Card.apk
           retention-days: 30
 
-      - name: Publish direct 1-click APK to GitHub Releases
+      - name: Restore Release Upload Keystore (for Google Play Store)
+        id: release_key
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "Restored my-upload-key.jks for signed Release APK & Play Store AAB."
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping signed Release APK/AAB. Add GitHub Secrets RELEASE_KEYSTORE_BASE64, STORE_PASSWORD, and KEY_PASSWORD (key alias: upload) to build Google Play Store files automatically."
+          fi
+
+      - name: Build Signed Release APK & Play Store AAB
+        if: steps.release_key.outputs.ready == 'true'
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -f ./gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon
+          else
+            gradle :app:assembleRelease :app:bundleRelease --no-daemon
+          fi
+          cp app/build/outputs/apk/release/app-release.apk Attendance-Card-Release.apk
+          cp app/build/outputs/bundle/release/app-release.aab Attendance-Card-PlayStore.aab
+
+      - name: Upload Signed Release APK Artifact
+        if: steps.release_key.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Attendance-Card-Release-APK
+          path: Attendance-Card-Release.apk
+          retention-days: 30
+
+      - name: Upload Google Play Store AAB Artifact
+        if: steps.release_key.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Attendance-Card-PlayStore-AAB
+          path: Attendance-Card-PlayStore.aab
+          retention-days: 30
+
+      - name: Clean up temporary release keystore
+        if: always()
+        run: rm -f my-upload-key.jks
+
+      - name: Publish Debug APK & Release files to GitHub Releases
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: Attendance Card APK (Latest)
+          name: Attendance Card (English) — APK & Play Store AAB
           body: |
-            One-click downloadable **Attendance Card** Android APK with Google Login Sync & Google Drive Auto Backup.
-            Tap `Attendance-Card.apk` below to download and install directly on your phone.
-          files: Attendance-Card.apk
+            Latest **English** build of **Attendance Card** with Google Sign-In Sync, Offline Skip Login, Optional App Lock & Google Drive Auto Backup.
+            - `Attendance-Card.apk` — Direct installable Debug APK
+            - `Attendance-Card-Release.apk` — Signed Release APK *(when release secrets are set)*
+            - `Attendance-Card-PlayStore.aab` — Google Play Store App Bundle *(when release secrets are set)*
+          files: |
+            Attendance-Card.apk
+            Attendance-Card-Release.apk
+            Attendance-Card-PlayStore.aab
+          fail_on_unmatched_files: false
           make_latest: "true"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -90,13 +90,13 @@ fun onGoogleSignInClicked(
     onAuthCancelled: () -> Unit = {}
 ) {
     val activity = context.findActivity() ?: run {
-        onAuthError("Activity context नहीं मिला। कृपया ऐप दोबारा खोलें।")
+        onAuthError("Activity context not available. Please reopen the app.")
         return
     }
     val clientId = try {
         context.getString(R.string.default_web_client_id)
     } catch (_: Exception) {
-        onAuthError("Google Sign-In कॉन्फ़िगरेशन (default_web_client_id) उपलब्ध नहीं है।")
+        onAuthError("Google Sign-In configuration (default_web_client_id) is missing.")
         return
     }
     val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
@@ -114,7 +114,7 @@ fun onGoogleSignInClicked(
                 ).await()
                 onAuthSuccess()
             } else {
-                onAuthError("अमान्य Google credential प्राप्त हुआ।")
+                onAuthError("Invalid Google credential received.")
             }
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
@@ -123,7 +123,7 @@ fun onGoogleSignInClicked(
             throw e
         } catch (e: Exception) {
             Log.e("Auth", "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "Google Sign-In असफल रहा।")
+            onAuthError(e.localizedMessage ?: "Google Sign-In failed.")
         }
     }
 }

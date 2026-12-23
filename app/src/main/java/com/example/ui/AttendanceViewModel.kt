@@ -52,7 +52,7 @@ data class AttendanceUiState(
     // Google Drive Auto Backup state
     val driveAuthorized: Boolean = false,
     val driveBackupInProgress: Boolean = false,
-    val driveStatusText: String = "Google Drive Auto Backup बंद है — चालू करने के लिए टैप करें।",
+    val driveStatusText: String = "Google Drive Auto Backup is off — tap to enable.",
     val pendingDriveConsent: PendingIntent? = null,
     val pendingDriveAction: PendingDriveAction = PendingDriveAction.NONE,
     // Conflict dialog for backup/Drive restore
@@ -95,9 +95,9 @@ class AttendanceViewModel(
         AttendanceUiState(
             isGuestMode = isGuestMode,
             driveStatusText = if (isGuestMode) {
-                "लोकल मोड — Drive Auto Backup के लिए Google से लॉगिन करें।"
+                "Local Mode — sign in with Google to enable Drive Auto Backup."
             } else {
-                "Google Drive Auto Backup बंद है — चालू करने के लिए टैप करें।"
+                "Google Drive Auto Backup is off — tap to enable."
             }
         )
     )
@@ -132,7 +132,7 @@ class AttendanceViewModel(
                     records = snap.records,
                     selectedWorkerId = snap.profile.selectedWorkerId,
                     selectedMonth = snap.profile.selectedMonth,
-                    lastSavedLabel = "✓ फ़ोन में सेव (लोकल मोड)"
+                    lastSavedLabel = "✓ Saved on phone (Local Mode)"
                 )
             }
         }
@@ -145,10 +145,10 @@ class AttendanceViewModel(
             store.saveSnapshot(state.profile, state.workers, state.records)
                 .onSuccess {
                     val now = timeFmt.format(Date())
-                    _uiState.update { it.copy(lastSavedLabel = "✓ फ़ोन में सेव ($now)") }
+                    _uiState.update { it.copy(lastSavedLabel = "✓ Saved on phone ($now)") }
                 }
                 .onFailure { e ->
-                    _uiState.update { it.copy(errorMessage = "लोकल डेटा सेव नहीं हुआ: ${e.localizedMessage}") }
+                    _uiState.update { it.copy(errorMessage = "Failed to save local data: ${e.localizedMessage}") }
                 }
         }
     }
@@ -158,7 +158,7 @@ class AttendanceViewModel(
         viewModelScope.launch {
             val initResult = repo.ensureInitialData(currentUserId)
             initResult.onFailure { e ->
-                _uiState.update { it.copy(errorMessage = "Cloud शुरू करने में त्रुटि: ${e.localizedMessage}") }
+                _uiState.update { it.copy(errorMessage = "Cloud initialization error: ${e.localizedMessage}") }
             }
 
             // Observe company profile
@@ -172,17 +172,17 @@ class AttendanceViewModel(
                             } else {
                                 val effectiveProfile = if (localProfileDirty) state.profile else cloudProfile
                                 val driveLabel = when {
-                                    state.driveBackupInProgress -> "Google Drive पर Backup हो रहा है…"
+                                    state.driveBackupInProgress -> "Backing up to Google Drive…"
                                     cloudProfile.driveAutoBackup && !cloudProfile.driveLastBackupAt.isNullOrBlank() ->
-                                        "✓ Drive Auto Backup सक्रिय (${cloudProfile.driveLastBackupAt})"
+                                        "✓ Drive Auto Backup active (${cloudProfile.driveLastBackupAt})"
                                     cloudProfile.driveAutoBackup && state.driveAuthorized ->
-                                        "✓ Drive Auto Backup सक्रिय — बदलाव पर अपने-आप save होगा"
+                                        "✓ Drive Auto Backup active — saves automatically on changes"
                                     cloudProfile.driveAutoBackup ->
-                                        "Drive Auto Backup चालू है — अनुमति की जाँच करने के लिए टैप करें"
+                                        "Drive Auto Backup enabled — tap to verify permission"
                                     !cloudProfile.driveLastBackupAt.isNullOrBlank() ->
-                                        "आख़िरी Drive Backup: ${cloudProfile.driveLastBackupAt}"
+                                        "Last Drive Backup: ${cloudProfile.driveLastBackupAt}"
                                     else ->
-                                        "Gmail जुड़ा है — Cloud sync सक्रिय है; Drive Auto Backup वैकल्पिक है।"
+                                        "Gmail connected — Cloud sync active; Drive Auto Backup is optional."
                                 }
                                 state.copy(
                                     isLoading = false,
@@ -260,7 +260,7 @@ class AttendanceViewModel(
         _uiState.update {
             it.copy(
                 isLoading = false,
-                errorMessage = "$source सिंक में त्रुटि: ${root.message ?: "कनेक्शन जाँचें"}"
+                errorMessage = "$source sync error: ${root.message ?: "Check internet connection"}"
             )
         }
     }
@@ -306,13 +306,13 @@ class AttendanceViewModel(
 
     fun triggerCloudSyncNow() {
         if (isGuestMode || repository == null) {
-            _uiState.update { it.copy(statusMessage = "Cloud Sync के लिए पहले Google / Gmail से लॉगिन करें।") }
+            _uiState.update { it.copy(statusMessage = "Please sign in with Google / Gmail first to use Cloud Sync.") }
             return
         }
         val state = _uiState.value
         persistProfile(state.profile, immediate = true)
         state.activeRecord?.let { optimisticUpdateAndSaveRecord(it, immediate = true) }
-        _uiState.update { it.copy(statusMessage = "✓ Cloud से Sync पूरा हो गया") }
+        _uiState.update { it.copy(statusMessage = "✓ Cloud sync completed") }
     }
 
     // ==================== COMPANY PROFILE UPDATES ====================
@@ -369,7 +369,7 @@ class AttendanceViewModel(
                 markAutoSaved()
                 scheduleDriveAutoBackupIfEnabled()
             }.onFailure { e ->
-                _uiState.update { it.copy(errorMessage = "कंपनी डेटा save नहीं हुआ: ${e.localizedMessage}") }
+                _uiState.update { it.copy(errorMessage = "Could not save company details: ${e.localizedMessage}") }
             }
         }
     }
@@ -418,7 +418,7 @@ class AttendanceViewModel(
                     workers = state.workers + newWorker,
                     selectedWorkerId = newWorker.id,
                     profile = updatedProfile,
-                    statusMessage = "✓ नया वर्कर जोड़ दिया गया"
+                    statusMessage = "✓ New worker added"
                 )
             }
             saveGuestSnapshotAsync()
@@ -428,11 +428,11 @@ class AttendanceViewModel(
             repository.saveWorker(newWorker, isNew = true)
                 .onSuccess { savedId ->
                     selectWorker(savedId)
-                    _uiState.update { it.copy(statusMessage = "✓ नया वर्कर जोड़ दिया गया") }
+                    _uiState.update { it.copy(statusMessage = "✓ New worker added") }
                     scheduleDriveAutoBackupIfEnabled()
                 }
                 .onFailure { e ->
-                    _uiState.update { it.copy(errorMessage = "वर्कर नहीं जोड़ा जा सका: ${e.localizedMessage}") }
+                    _uiState.update { it.copy(errorMessage = "Could not add worker: ${e.localizedMessage}") }
                 }
         }
     }
@@ -447,7 +447,7 @@ class AttendanceViewModel(
             _uiState.update { state ->
                 state.copy(
                     workers = state.workers.map { if (it.id == updated.id) updated else it },
-                    statusMessage = "✓ वर्कर विवरण अपडेट हो गया"
+                    statusMessage = "✓ Worker details updated"
                 )
             }
             saveGuestSnapshotAsync()
@@ -457,11 +457,11 @@ class AttendanceViewModel(
             repository.saveWorker(updated, isNew = false)
                 .onSuccess {
                     markAutoSaved()
-                    _uiState.update { it.copy(statusMessage = "✓ वर्कर विवरण अपडेट हो गया") }
+                    _uiState.update { it.copy(statusMessage = "✓ Worker details updated") }
                     scheduleDriveAutoBackupIfEnabled()
                 }
                 .onFailure { e ->
-                    _uiState.update { it.copy(errorMessage = "वर्कर अपडेट असफल: ${e.localizedMessage}") }
+                    _uiState.update { it.copy(errorMessage = "Worker update failed: ${e.localizedMessage}") }
                 }
         }
     }
@@ -471,7 +471,7 @@ class AttendanceViewModel(
         val current = state.activeWorker ?: return
         if (state.workers.size <= 1) {
             _uiState.update {
-                it.copy(errorMessage = "कम से कम एक वर्कर होना ज़रूरी है। आप Edit बटन से विवरण बदल सकते हैं।")
+                it.copy(errorMessage = "At least one worker is required. Use Edit to update details.")
             }
             return
         }
@@ -484,7 +484,7 @@ class AttendanceViewModel(
                     records = it.records.filter { r -> r.workerId != current.id },
                     selectedWorkerId = nextId,
                     profile = it.profile.copy(selectedWorkerId = nextId),
-                    statusMessage = "✓ वर्कर हटा दिया गया"
+                    statusMessage = "✓ Worker removed"
                 )
             }
             saveGuestSnapshotAsync()
@@ -495,11 +495,11 @@ class AttendanceViewModel(
                 .onSuccess {
                     val remaining = _uiState.value.workers.filter { it.id != current.id }
                     remaining.firstOrNull()?.let { selectWorker(it.id) }
-                    _uiState.update { it.copy(statusMessage = "✓ वर्कर हटा दिया गया") }
+                    _uiState.update { it.copy(statusMessage = "✓ Worker removed") }
                     scheduleDriveAutoBackupIfEnabled()
                 }
                 .onFailure { e ->
-                    _uiState.update { it.copy(errorMessage = "वर्कर हटाने में त्रुटि: ${e.localizedMessage}") }
+                    _uiState.update { it.copy(errorMessage = "Error deleting worker: ${e.localizedMessage}") }
                 }
         }
     }
@@ -558,7 +558,7 @@ class AttendanceViewModel(
         val base = currentOrEmptyRecord() ?: return
         val cleared = base.copy(days = emptyMap(), workerSign = "")
         optimisticUpdateAndSaveRecord(cleared, immediate = true)
-        _uiState.update { it.copy(statusMessage = "✓ इस महीने का डेटा साफ़ कर दिया गया") }
+        _uiState.update { it.copy(statusMessage = "✓ This month's data has been cleared") }
     }
 
     private fun optimisticUpdateAndSaveRecord(updated: AttendanceRecord, immediate: Boolean = false) {
@@ -584,7 +584,7 @@ class AttendanceViewModel(
                     scheduleDriveAutoBackupIfEnabled()
                 }
                 .onFailure { e ->
-                    _uiState.update { it.copy(errorMessage = "हाज़िरी save नहीं हुई: ${e.localizedMessage}") }
+                    _uiState.update { it.copy(errorMessage = "Could not save attendance: ${e.localizedMessage}") }
                 }
         }
     }
@@ -606,8 +606,8 @@ class AttendanceViewModel(
         persistProfile(updated, immediate = true)
         _uiState.update {
             it.copy(
-                driveStatusText = "Google Drive Auto Backup बंद कर दिया गया। (Firebase Sync सक्रिय)",
-                statusMessage = "Drive Auto Backup बंद किया गया"
+                driveStatusText = "Google Drive Auto Backup disabled. (Firebase Sync active)",
+                statusMessage = "Drive Auto Backup disabled"
             )
         }
     }
@@ -615,7 +615,7 @@ class AttendanceViewModel(
     fun triggerDriveAction(action: PendingDriveAction) {
         if (isGuestMode) {
             _uiState.update {
-                it.copy(statusMessage = "Google Drive Backup के लिए पहले Google / Gmail से लॉगिन करें।")
+                it.copy(statusMessage = "Please sign in with Google / Gmail first to use Google Drive Backup.")
             }
             return
         }
@@ -624,7 +624,7 @@ class AttendanceViewModel(
                 it.copy(
                     driveBackupInProgress = true,
                     pendingDriveAction = action,
-                    driveStatusText = "Google Drive से कनेक्ट हो रहा है…"
+                    driveStatusText = "Connecting to Google Drive…"
                 )
             }
             when (val outcome = driveService.requestDriveAccess(userEmail)) {
@@ -638,7 +638,7 @@ class AttendanceViewModel(
                         it.copy(
                             driveBackupInProgress = false,
                             pendingDriveConsent = outcome.pendingIntent,
-                            driveStatusText = "Google Drive अनुमति की प्रतीक्षा है…"
+                            driveStatusText = "Waiting for Google Drive permission…"
                         )
                     }
                 }
@@ -663,8 +663,8 @@ class AttendanceViewModel(
             _uiState.update {
                 it.copy(
                     pendingDriveAction = PendingDriveAction.NONE,
-                    driveStatusText = "Google Drive अनुमति रद्द की गई।",
-                    errorMessage = "Google Drive backup के लिए अनुमति आवश्यक है।"
+                    driveStatusText = "Google Drive permission was cancelled.",
+                    errorMessage = "Permission is required for Google Drive backup."
                 )
             }
             return
@@ -674,8 +674,8 @@ class AttendanceViewModel(
             _uiState.update {
                 it.copy(
                     pendingDriveAction = PendingDriveAction.NONE,
-                    driveStatusText = "Drive token प्राप्त नहीं हो सका।",
-                    errorMessage = "Drive अनुमति नहीं मिल सकी। कृपया दोबारा प्रयास करें।"
+                    driveStatusText = "Could not obtain Drive access token.",
+                    errorMessage = "Could not get Drive permission. Please try again."
                 )
             }
             return
@@ -713,7 +713,7 @@ class AttendanceViewModel(
         _uiState.update {
             it.copy(
                 driveBackupInProgress = true,
-                driveStatusText = "Google Drive पर Backup अपलोड हो रहा है…"
+                driveStatusText = "Uploading backup to Google Drive…"
             )
         }
         val result = driveService.uploadBackup(
@@ -734,8 +734,8 @@ class AttendanceViewModel(
                 it.copy(
                     driveBackupInProgress = false,
                     pendingDriveAction = PendingDriveAction.NONE,
-                    driveStatusText = "✓ Drive Auto Backup सुरक्षित ($stamp)",
-                    statusMessage = "✓ Google Drive पर Backup सेव हो गया ($stamp)"
+                    driveStatusText = "✓ Drive Auto Backup secured ($stamp)",
+                    statusMessage = "✓ Backup saved to Google Drive ($stamp)"
                 )
             }
         }.onFailure { e ->
@@ -743,8 +743,8 @@ class AttendanceViewModel(
                 it.copy(
                     driveBackupInProgress = false,
                     pendingDriveAction = PendingDriveAction.NONE,
-                    driveStatusText = "Drive Backup त्रुटि: ${e.localizedMessage}",
-                    errorMessage = "Drive Backup असफल: ${e.localizedMessage}"
+                    driveStatusText = "Drive Backup error: ${e.localizedMessage}",
+                    errorMessage = "Drive Backup failed: ${e.localizedMessage}"
                 )
             }
         }
@@ -755,7 +755,7 @@ class AttendanceViewModel(
         _uiState.update {
             it.copy(
                 driveBackupInProgress = true,
-                driveStatusText = "Google Drive से Backup खोजा जा रहा है…"
+                driveStatusText = "Searching for backup on Google Drive…"
             )
         }
         val result = driveService.downloadBackup(token, state.profile.driveFileId)
@@ -764,7 +764,7 @@ class AttendanceViewModel(
                 it.copy(
                     driveBackupInProgress = false,
                     pendingDriveAction = PendingDriveAction.NONE,
-                    driveStatusText = "✓ Drive से Backup लोड हुआ — जाँचें"
+                    driveStatusText = "✓ Drive backup loaded — review changes"
                 )
             }
             stageBackupRestore("Google Drive", payload)
@@ -773,8 +773,8 @@ class AttendanceViewModel(
                 it.copy(
                     driveBackupInProgress = false,
                     pendingDriveAction = PendingDriveAction.NONE,
-                    driveStatusText = "Drive Restore त्रुटि: ${e.localizedMessage}",
-                    errorMessage = e.localizedMessage ?: "Drive से Restore नहीं हो सका।"
+                    driveStatusText = "Drive Restore error: ${e.localizedMessage}",
+                    errorMessage = e.localizedMessage ?: "Could not restore from Drive."
                 )
             }
         }
@@ -816,10 +816,10 @@ class AttendanceViewModel(
     fun importBackupJson(jsonText: String) {
         val parsed = driveService.deserializeBackup(jsonText)
         parsed.onSuccess { payload ->
-            stageBackupRestore("लोकल Backup फ़ाइल", payload)
+            stageBackupRestore("Local Backup File", payload)
         }.onFailure { e ->
             _uiState.update {
-                it.copy(errorMessage = "यह सही बैकअप फ़ाइल नहीं है: ${e.localizedMessage}")
+                it.copy(errorMessage = "Invalid backup file: ${e.localizedMessage}")
             }
         }
     }
@@ -940,7 +940,7 @@ class AttendanceViewModel(
                     records = currentRecordsById.values.toList(),
                     selectedWorkerId = nextSelectedWorker,
                     selectedMonth = updatedProfile.selectedMonth,
-                    statusMessage = "✓ $sourceLabel से डेटा सफलतापूर्वक रीस्टोर हो गया!"
+                    statusMessage = "✓ Data restored successfully from $sourceLabel!"
                 )
             }
             saveGuestSnapshotAsync()
@@ -953,9 +953,9 @@ class AttendanceViewModel(
             currentWorkers = state.workers,
             currentRecords = state.records
         ).onSuccess {
-            _uiState.update { it.copy(statusMessage = "✓ $sourceLabel से डेटा सफलतापूर्वक रीस्टोर हो गया!") }
+            _uiState.update { it.copy(statusMessage = "✓ Data restored successfully from $sourceLabel!") }
         }.onFailure { e ->
-            _uiState.update { it.copy(errorMessage = "डेटा रीस्टोर करने में त्रुटि: ${e.localizedMessage}") }
+            _uiState.update { it.copy(errorMessage = "Error restoring data: ${e.localizedMessage}") }
         }
     }
 

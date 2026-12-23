@@ -206,17 +206,17 @@ private fun AppNavigation(auth: FirebaseAuth = Firebase.auth) {
         )
     } else {
         val workspaceKey = user?.uid ?: "guest_local"
-        val userEmail = user?.email ?: if (isGuestMode) "Guest (बिना लॉगिन)" else "Google User"
+        val userEmail = user?.email ?: if (isGuestMode) "Guest (Offline Mode)" else "Google User"
         val userPhotoUrl = user?.photoUrl?.toString()
         val lastSignInLabel = remember(user?.metadata?.lastSignInTimestamp, isGuestMode) {
             if (isGuestMode || user == null) {
-                "लोकल मोड (बिना लॉगिन)"
+                "Local Mode (No Login)"
             } else {
                 val ts = user.metadata?.lastSignInTimestamp ?: 0L
                 if (ts > 0L) {
                     SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale("en", "IN")).format(Date(ts))
                 } else {
-                    "Google खाते से सक्रिय"
+                    "Active with Google Account"
                 }
             }
         }
@@ -342,9 +342,9 @@ private fun AttendanceWorkspace(
                 context.contentResolver.openOutputStream(uri)?.use { out ->
                     out.write(json.toByteArray(Charsets.UTF_8))
                 }
-                scope.launch { snackbarHostState.showSnackbar("✓ Backup फ़ाइल सफलतापूर्वक सेव हो गई") }
+                scope.launch { snackbarHostState.showSnackbar("✓ Backup file saved successfully") }
             } catch (e: Exception) {
-                scope.launch { snackbarHostState.showSnackbar("Backup save त्रुटि: ${e.localizedMessage}") }
+                scope.launch { snackbarHostState.showSnackbar("Backup save error: ${e.localizedMessage}") }
             }
         }
     }
@@ -362,7 +362,7 @@ private fun AttendanceWorkspace(
                     viewModel.importBackupJson(json)
                 }
             } catch (e: Exception) {
-                scope.launch { snackbarHostState.showSnackbar("Backup पढ़ने में त्रुटि: ${e.localizedMessage}") }
+                scope.launch { snackbarHostState.showSnackbar("Error reading backup: ${e.localizedMessage}") }
             }
         }
     }
@@ -488,7 +488,7 @@ private fun AttendanceWorkspace(
                             val next = !lockConfig.biometricEnabled
                             appLockManager.setBiometricEnabled(next)
                             snackbarHostState.showSnackbar(
-                                if (next) "✓ Fingerprint अनलॉक चालू हो गया" else "Fingerprint अनलॉक बंद कर दिया गया"
+                                if (next) "✓ Fingerprint unlock enabled" else "Fingerprint unlock disabled"
                             )
                         }
                     },
@@ -499,7 +499,7 @@ private fun AttendanceWorkspace(
                         scope.launch {
                             CardExportHelper.shareAppApk(context)
                                 .onFailure { e ->
-                                    snackbarHostState.showSnackbar("APK शेयर करने में त्रुटि: ${e.localizedMessage ?: "दोबारा प्रयास करें"}")
+                                    snackbarHostState.showSnackbar("Error sharing APK: ${e.localizedMessage ?: "Please try again"}")
                                 }
                         }
                     },
@@ -507,7 +507,7 @@ private fun AttendanceWorkspace(
                         try {
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                         } catch (_: Exception) {
-                            scope.launch { snackbarHostState.showSnackbar("लिंक खुल नहीं सका") }
+                            scope.launch { snackbarHostState.showSnackbar("Unable to open link") }
                         }
                     },
                     onResetMonth = { showResetMonthConfirm = true },
@@ -593,9 +593,9 @@ private fun AttendanceWorkspace(
 
     if (showDeleteWorkerConfirm) {
         ConfirmActionDialog(
-            title = "वर्कर हटाएँ?",
-            message = "क्या आप इस वर्कर का रिकॉर्ड हटाना चाहते हैं?",
-            confirmText = "हटाएँ",
+            title = "Delete Worker?",
+            message = "Do you want to remove this worker's record?",
+            confirmText = "Delete",
             onDismiss = { showDeleteWorkerConfirm = false },
             onConfirm = {
                 viewModel.deleteCurrentWorker()
@@ -606,9 +606,9 @@ private fun AttendanceWorkspace(
 
     if (showResetMonthConfirm) {
         ConfirmActionDialog(
-            title = "इस महीने का डेटा साफ़ करें?",
-            message = "क्या आप इस वर्कर के इस महीने की सभी हाज़िरी प्रविष्टियाँ साफ़ करना चाहते हैं?",
-            confirmText = "साफ़ करें",
+            title = "Reset Month Data?",
+            message = "Do you want to clear all attendance entries for this worker in the selected month?",
+            confirmText = "Reset",
             onDismiss = { showResetMonthConfirm = false },
             onConfirm = {
                 viewModel.resetCurrentMonth()
@@ -621,7 +621,7 @@ private fun AttendanceWorkspace(
         SignatureEditorDialog(
             title = "Worker Signature",
             initialValue = state.activeRecord?.workerSign.orEmpty(),
-            labelHint = "वर्कर के हस्ताक्षर लिखें",
+            labelHint = "Enter worker signature",
             onDismiss = { showWorkerSignDialog = false },
             onSave = {
                 viewModel.updateWorkerSign(it)
@@ -634,7 +634,7 @@ private fun AttendanceWorkspace(
         SignatureEditorDialog(
             title = "Authorized Signature",
             initialValue = state.profile.authSign,
-            labelHint = "अधिकृत हस्ताक्षर लिखें",
+            labelHint = "Enter authorized signature",
             onDismiss = { showAuthSignDialog = false },
             onSave = { authText ->
                 viewModel.updateCompanyDetails(
@@ -660,7 +660,7 @@ private fun AttendanceWorkspace(
 
     if (showSetPinDialog) {
         SetAppLockPinDialog(
-            title = if (lockConfig.enabled) "नया PIN सेट करें" else "ऐप लॉक चालू करें (वैकल्पिक)",
+            title = if (lockConfig.enabled) "Set New PIN" else "Enable App Lock (Optional)",
             biometricAvailable = biometricAvailable,
             initialBiometric = lockConfig.enabled && lockConfig.biometricEnabled,
             onDismiss = { showSetPinDialog = false },
@@ -668,7 +668,7 @@ private fun AttendanceWorkspace(
                 showSetPinDialog = false
                 scope.launch {
                     appLockManager.enableOrUpdatePin(pin, useBio)
-                    snackbarHostState.showSnackbar("✓ ऐप लॉक चालू हो गया")
+                    snackbarHostState.showSnackbar("✓ App lock enabled")
                 }
             }
         )
@@ -677,13 +677,13 @@ private fun AttendanceWorkspace(
     if (lockVerifyAction != LockVerifyAction.NONE) {
         val action = lockVerifyAction
         VerifyPinDialog(
-            title = if (action == LockVerifyAction.DISABLE_LOCK) "ऐप लॉक बंद करें?" else "PIN बदलें",
+            title = if (action == LockVerifyAction.DISABLE_LOCK) "Disable App Lock?" else "Change PIN",
             message = if (action == LockVerifyAction.DISABLE_LOCK) {
-                "लॉक बंद करने के लिए वर्तमान PIN या Fingerprint से पुष्टि करें।"
+                "Confirm with your current PIN or Fingerprint to turn off the lock."
             } else {
-                "नया PIN बनाने से पहले वर्तमान PIN या Fingerprint से पुष्टि करें।"
+                "Confirm with your current PIN or Fingerprint before creating a new PIN."
             },
-            confirmLabel = if (action == LockVerifyAction.DISABLE_LOCK) "बंद करें" else "आगे बढ़ें",
+            confirmLabel = if (action == LockVerifyAction.DISABLE_LOCK) "Disable" else "Continue",
             biometricAllowed = lockConfig.biometricEnabled && biometricAvailable,
             onVerifyPin = { pin -> appLockManager.verifyPin(pin) },
             onDismiss = { lockVerifyAction = LockVerifyAction.NONE },
@@ -692,7 +692,7 @@ private fun AttendanceWorkspace(
                 if (action == LockVerifyAction.DISABLE_LOCK) {
                     scope.launch {
                         appLockManager.disableLock()
-                        snackbarHostState.showSnackbar("✓ ऐप लॉक बंद कर दिया गया")
+                        snackbarHostState.showSnackbar("✓ App lock disabled")
                     }
                 } else {
                     showSetPinDialog = true

@@ -698,7 +698,7 @@ private fun AttendanceDayRow(
                     expanded = statusMenuOpen,
                     onDismissRequest = { statusMenuOpen = false }
                 ) {
-                    listOf("" to "खाली (Blank)", "P" to "P — Present", "A" to "A — Absent", "½" to "½ — Half Day")
+                    listOf("" to "Blank", "P" to "P — Present", "A" to "A — Absent", "½" to "½ — Half Day")
                         .forEach { (code, label) ->
                             val itemColor = when (code) {
                                 "P" -> StatusPresentGreen
@@ -744,7 +744,7 @@ private fun AttendanceDayRow(
 
             CellDivider()
 
-            // D: उपादेयता (₹ Advance)
+            // D: Advance (₹)
             val dRef = "D$dayNumber"
             GridInputCell(
                 value = upadText,
@@ -881,7 +881,7 @@ private fun SummarySectionGrid(summary: AttendanceSummary) {
             )
         }
         HorizontalDivider(thickness = 1.dp, color = LedgerBorder)
-        // Row 2: Gross Pay, उपादेयता (-), Net Salary
+        // Row 2: Gross Pay, Advance (-), Net Salary
         Row(
             modifier = Modifier
                 .fillMaxWidth()

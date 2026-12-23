@@ -58,7 +58,7 @@ class AppLockManager(private val context: Context) {
     }
 
     suspend fun enableOrUpdatePin(pin: String, biometricEnabled: Boolean) {
-        require(pin.length == 4 && pin.all { it.isDigit() }) { "4 अंकों का PIN दर्ज करें" }
+        require(pin.length == 4 && pin.all { it.isDigit() }) { "Enter a 4-digit PIN" }
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val saltB64 = Base64.encodeToString(salt, Base64.NO_WRAP)
         val hashB64 = hashPin(pin, salt)

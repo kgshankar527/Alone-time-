@@ -171,7 +171,7 @@ fun MonthlyReportScreen(
                                         color = SlateNavy
                                     )
                                     Text(
-                                        text = "महीना: ${AttendanceCalculations.formatMonthLabel(state.selectedMonth, full = true)}",
+                                        text = "Month: ${AttendanceCalculations.formatMonthLabel(state.selectedMonth, full = true)}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MutedText
                                     )
@@ -275,7 +275,7 @@ fun MonthlyReportScreen(
                                 ReportHeaderCell("H", "Eff.", 50.dp)
                                 ReportHeaderCell("I", "OT", 50.dp)
                                 ReportHeaderCell("J", "Gross", 78.dp)
-                                ReportHeaderCell("K", "उपादेयता", 76.dp)
+                                ReportHeaderCell("K", "Advance", 76.dp)
                                 ReportHeaderCell("L", "Net Salary", 86.dp)
                                 ReportHeaderCell("M", "Sign", 72.dp)
                             }

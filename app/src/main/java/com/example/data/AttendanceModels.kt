@@ -339,9 +339,9 @@ object AttendanceCalculations {
             conflicts.add(
                 ConflictItem(
                     key = "company_name",
-                    title = "कंपनी का नाम (Company Name)",
+                    title = "Company Name",
                     currentSummary = currentProfile.companyName,
-                    incomingSummary = incoming.company.name.ifBlank { "(खाली)" }
+                    incomingSummary = incoming.company.name.ifBlank { "(Empty)" }
                 )
             )
         }
@@ -352,7 +352,7 @@ object AttendanceCalculations {
                 conflicts.add(
                     ConflictItem(
                         key = "worker_${iw.id}",
-                        title = "वर्कर: ${cw.name.ifBlank { iw.id }}",
+                        title = "Worker: ${cw.name.ifBlank { iw.id }}",
                         currentSummary = "${cw.name} • ID:${cw.card.ifBlank { "-" }}",
                         incomingSummary = "${iw.name} • ID:${iw.card.ifBlank { "-" }}"
                     )
@@ -373,7 +373,7 @@ object AttendanceCalculations {
                 conflicts.add(
                     ConflictItem(
                         key = "record_$key",
-                        title = "हाज़िरी रिकॉर्ड (${cr.month})",
+                        title = "Attendance Record (${cr.month})",
                         currentSummary = "P:${currentSum.present}, ½:${currentSum.half}, A:${currentSum.absent}, Rate:₹${formatNumber(cr.rate)}",
                         incomingSummary = "P:$incomingP, ½:$incomingH, A:$incomingA, Rate:₹${formatNumber(incomingRate)}"
                     )

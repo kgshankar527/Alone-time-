@@ -59,7 +59,7 @@ fun WorkerEditorDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = if (existing == null) "नया वर्कर जोड़ें" else "वर्कर विवरण बदलें",
+                text = if (existing == null) "Add New Worker" else "Edit Worker Details",
                 fontWeight = FontWeight.Bold
             )
         },
@@ -68,7 +68,7 @@ fun WorkerEditorDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { if (it.length <= 120) name = it },
-                    label = { Text("वर्कर का नाम (Worker Name)") },
+                    label = { Text("Worker Name") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -86,7 +86,7 @@ fun WorkerEditorDialog(
                 OutlinedTextField(
                     value = address,
                     onValueChange = { if (it.length <= 240) address = it },
-                    label = { Text("वर्कर का पता (Address)") },
+                    label = { Text("Worker Address") },
                     maxLines = 2,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -128,7 +128,7 @@ fun CompanyEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("कंपनी विवरण बदलें", fontWeight = FontWeight.Bold) },
+        title = { Text("Edit Company Details", fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -137,7 +137,7 @@ fun CompanyEditorDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { if (it.length <= 120) name = it },
-                    label = { Text("कंपनी का नाम") },
+                    label = { Text("Company Name") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -146,7 +146,7 @@ fun CompanyEditorDialog(
                 OutlinedTextField(
                     value = addr,
                     onValueChange = { if (it.length <= 240) addr = it },
-                    label = { Text("कंपनी का पता") },
+                    label = { Text("Company Address") },
                     maxLines = 2,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -287,7 +287,7 @@ fun ConflictResolutionDialog(
                     .verticalScroll(rememberScrollState())
             ) {
                 Text(
-                    text = "${pending.sourceLabel} में ${pending.conflicts.size} जगह अंतर मिला। प्रत्येक के लिए चुनें:",
+                    text = "${pending.conflicts.size} difference(s) found in ${pending.sourceLabel}. Choose for each:",
                     style = MaterialTheme.typography.bodySmall,
                     color = MutedText
                 )
@@ -303,12 +303,12 @@ fun ConflictResolutionDialog(
                         Spacer(modifier = Modifier.height(4.dp))
                         ConflictRadioRow(
                             selected = item.choice == ConflictChoice.KEEP_CURRENT,
-                            label = "वर्तमान रखें: ${item.currentSummary}",
+                            label = "Keep Current: ${item.currentSummary}",
                             onClick = { onChoiceChange(item.key, ConflictChoice.KEEP_CURRENT) }
                         )
                         ConflictRadioRow(
                             selected = item.choice == ConflictChoice.USE_INCOMING,
-                            label = "${pending.sourceLabel} लें: ${item.incomingSummary}",
+                            label = "Use ${pending.sourceLabel}: ${item.incomingSummary}",
                             onClick = { onChoiceChange(item.key, ConflictChoice.USE_INCOMING) }
                         )
                     }

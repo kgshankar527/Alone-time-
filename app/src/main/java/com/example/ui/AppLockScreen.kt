@@ -80,8 +80,8 @@ import kotlinx.coroutines.launch
  */
 fun launchBiometricUnlock(
     activity: FragmentActivity,
-    title: String = "ऐप अनलॉक करें",
-    subtitle: String = "Fingerprint या Face से खोलें",
+    title: String = "Unlock App",
+    subtitle: String = "Unlock using Fingerprint or Face",
     onSuccess: () -> Unit,
     onError: (String?) -> Unit = {}
 ) {
@@ -109,7 +109,7 @@ fun launchBiometricUnlock(
     val info = BiometricPrompt.PromptInfo.Builder()
         .setTitle(title)
         .setSubtitle(subtitle)
-        .setNegativeButtonText("PIN उपयोग करें")
+        .setNegativeButtonText("Use PIN")
         .setAllowedAuthenticators(BIOMETRIC_STRONG or BIOMETRIC_WEAK)
         .build()
     prompt.authenticate(info)
@@ -153,7 +153,7 @@ fun AppLockScreen(
                 if (ok) {
                     onUnlocked()
                 } else {
-                    errorMsg = "गलत PIN — कृपया दोबारा प्रयास करें"
+                    errorMsg = "Incorrect PIN — please try again"
                     entered = ""
                 }
             }
@@ -206,7 +206,7 @@ fun AppLockScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "ऐप खोलने के लिए 4-अंक PIN दर्ज करें",
+                    text = "Enter your 4-digit PIN to unlock",
                     style = MaterialTheme.typography.bodySmall,
                     color = MutedText,
                     textAlign = TextAlign.Center
@@ -261,7 +261,7 @@ fun AppLockScreen(
                         if (showBio && fragmentActivity != null) {
                             RaisedIconBoxButton(
                                 icon = Icons.Default.Fingerprint,
-                                contentDescription = "Fingerprint से अनलॉक करें",
+                                contentDescription = "Unlock with Fingerprint",
                                 bgColor = ActionDriveBlue,
                                 visualSize = 54.dp,
                                 iconSize = 26.dp,
@@ -280,7 +280,7 @@ fun AppLockScreen(
                         PinKeyButton(label = "0", onClick = { submitDigit("0") })
                         RaisedIconBoxButton(
                             icon = Icons.AutoMirrored.Filled.Backspace,
-                            contentDescription = "हटाएँ",
+                            contentDescription = "Backspace",
                             bgColor = Color(0xFFE2E8F0),
                             iconTint = SlateNavy,
                             borderColor = Color(0xFFCBD5E1),
@@ -301,7 +301,7 @@ fun AppLockScreen(
                     modifier = Modifier.testTag("lock_forgot_pin_button")
                 ) {
                     Text(
-                        text = "PIN भूल गए? लॉक हटाकर लॉग आउट करें",
+                        text = "Forgot PIN? Remove lock & log out",
                         fontSize = 11.sp,
                         color = MutedText
                     )
@@ -313,16 +313,16 @@ fun AppLockScreen(
     if (showForgotConfirm) {
         AlertDialog(
             onDismissRequest = { showForgotConfirm = false },
-            title = { Text("ऐप लॉक हटाएँ और लॉग आउट करें?", fontWeight = FontWeight.Bold) },
+            title = { Text("Remove App Lock & Log Out?", fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "इससे इस फ़ोन का स्थानीय PIN हट जाएगा और आपका Google खाता लॉग आउट हो जाएगा। आपका क्लाउड डेटा सुरक्षित रहेगा — दोबारा Gmail लॉगिन करके वापस पा सकते हैं।",
+                    "This removes the local PIN on this device and logs out your Google account. Your cloud data stays safe — sign in again with Gmail anytime to restore it.",
                     style = MaterialTheme.typography.bodySmall
                 )
             },
             confirmButton = {
                 RaisedPillButton(
-                    label = "लॉग आउट करें",
+                    label = "Log Out",
                     bgColor = StatusAbsentRed,
                     visualHeight = 34.dp,
                     fontSize = 11.sp,
@@ -401,7 +401,7 @@ fun SetAppLockPinDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "यह लॉक पूरी तरह वैकल्पिक है — जब चाहें मेनू से बंद कर सकते हैं।",
+                    text = "This lock is completely optional — you can turn it off anytime in Settings.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MutedText
                 )
@@ -411,7 +411,7 @@ fun SetAppLockPinDialog(
                         pin = raw.filter { it.isDigit() }.take(4)
                         error = null
                     },
-                    label = { Text("4-अंक नया PIN") },
+                    label = { Text("New 4-digit PIN") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -423,7 +423,7 @@ fun SetAppLockPinDialog(
                         confirmPin = raw.filter { it.isDigit() }.take(4)
                         error = null
                     },
-                    label = { Text("PIN दोबारा लिखें") },
+                    label = { Text("Confirm PIN") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -438,7 +438,7 @@ fun SetAppLockPinDialog(
                     ) {
                         Checkbox(checked = useBio, onCheckedChange = { useBio = it })
                         Text(
-                            text = "Fingerprint / Face अनलॉक भी चालू रखें",
+                            text = "Also enable Fingerprint / Face unlock",
                             style = MaterialTheme.typography.bodySmall,
                             color = InkDark
                         )
@@ -462,8 +462,8 @@ fun SetAppLockPinDialog(
                 fontSize = 11.sp,
                 onClick = {
                     when {
-                        pin.length != 4 -> error = "कृपया पूरे 4 अंकों का PIN दर्ज करें।"
-                        pin != confirmPin -> error = "दोनों PIN मेल नहीं खाते।"
+                        pin.length != 4 -> error = "Please enter a full 4-digit PIN."
+                        pin != confirmPin -> error = "PINs do not match."
                         else -> onSave(pin, useBio)
                     }
                 },
@@ -506,7 +506,7 @@ fun VerifyPinDialog(
                         pin = raw.filter { it.isDigit() }.take(4)
                         error = null
                     },
-                    label = { Text("वर्तमान 4-अंक PIN") },
+                    label = { Text("Current 4-digit PIN") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -515,7 +515,7 @@ fun VerifyPinDialog(
                 if (biometricAllowed && fragmentActivity != null) {
                     RaisedPillButton(
                         icon = Icons.Default.Fingerprint,
-                        label = "Fingerprint से जाँचें",
+                        label = "Verify with Fingerprint",
                         bgColor = ActionDriveBlue,
                         visualHeight = 32.dp,
                         fontSize = 10.5.sp,
@@ -523,7 +523,7 @@ fun VerifyPinDialog(
                             launchBiometricUnlock(
                                 activity = fragmentActivity,
                                 title = title,
-                                subtitle = "पुष्टि करने के लिए Fingerprint लगाएँ",
+                                subtitle = "Touch sensor to confirm",
                                 onSuccess = onVerified,
                                 onError = { error = it }
                             )
@@ -549,13 +549,13 @@ fun VerifyPinDialog(
                 fontSize = 11.sp,
                 onClick = {
                     if (pin.length != 4) {
-                        error = "4 अंकों का वर्तमान PIN लिखें।"
+                        error = "Enter your current 4-digit PIN."
                     } else {
                         scope.launch {
                             if (onVerifyPin(pin)) {
                                 onVerified()
                             } else {
-                                error = "गलत PIN।"
+                                error = "Incorrect PIN."
                             }
                         }
                     }
