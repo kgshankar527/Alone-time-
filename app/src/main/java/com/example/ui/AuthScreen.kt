@@ -277,6 +277,8 @@ fun AuthScreen(
                     color = MutedText,
                     textAlign = TextAlign.Center
                 )
+                Spacer(modifier = Modifier.height(10.dp))
+                DeveloperCreditBadge()
             }
         }
     }

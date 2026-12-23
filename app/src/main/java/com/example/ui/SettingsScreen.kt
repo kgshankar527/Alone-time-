@@ -454,6 +454,9 @@ fun SettingsScreen(
                         onClick = onResetMonth,
                         testTag = "settings_reset_row"
                     )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    DeveloperCreditBadge()
+                    Spacer(modifier = Modifier.height(4.dp))
                 }
             }
         }

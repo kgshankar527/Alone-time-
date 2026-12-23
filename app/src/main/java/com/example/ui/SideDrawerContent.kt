@@ -179,5 +179,7 @@ fun SideDrawerContent(
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp)
         )
+        Spacer(modifier = Modifier.height(6.dp))
+        DeveloperCreditBadge(darkBackground = true)
     }
 }

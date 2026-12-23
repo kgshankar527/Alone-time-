@@ -238,6 +238,8 @@ fun AttendanceCardScreen(
                         onWorkerSignClick = onEditWorkerSign,
                         onAuthSignClick = onEditAuthSign
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    DeveloperCreditBadge()
                 }
             }
         }

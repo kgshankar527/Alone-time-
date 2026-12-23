@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -329,3 +332,54 @@ fun RaisedIconBoxButton(
         }
     }
 }
+
+/**
+ * Tiny, subtle pill badge displaying developer credit cleanly at the bottom of screens.
+ */
+@Composable
+fun DeveloperCreditBadge(
+    modifier: Modifier = Modifier,
+    darkBackground: Boolean = false,
+    text: String = "Developed by Gauri Shankar Katara"
+) {
+    val bgColor = if (darkBackground) Color.White.copy(alpha = 0.12f) else Color(0xFFF1F5F9)
+    val borderColor = if (darkBackground) Color.White.copy(alpha = 0.25f) else Color(0xFFCBD5E1)
+    val textColor = if (darkBackground) Color.White.copy(alpha = 0.90f) else Color(0xFF475569)
+    val accentColor = if (darkBackground) Color(0xFFFDA4AF) else Color(0xFFB03060)
+
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            color = bgColor,
+            shape = CircleShape,
+            border = BorderStroke(0.75.dp, borderColor),
+            shadowElevation = if (darkBackground) 0.dp else 1.dp
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Code,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(10.dp)
+                )
+                Text(
+                    text = text,
+                    color = textColor,
+                    fontSize = 8.5.sp,
+                    lineHeight = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.2.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
