@@ -1,20 +1,22 @@
 package com.example.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -23,17 +25,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -50,8 +47,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -61,6 +61,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
@@ -72,9 +73,7 @@ import com.example.ui.theme.BrandRose
 import com.example.ui.theme.DrawerBlueBottom
 import com.example.ui.theme.DrawerBlueTop
 import com.example.ui.theme.InkDark
-import com.example.ui.theme.MutedText
 import com.example.ui.theme.SlateNavy
-import com.example.ui.theme.StatusAbsentRed
 import com.example.ui.theme.StatusPresentGreen
 
 @Composable
@@ -129,82 +128,78 @@ fun AuthScreen(
         }
     }
 
+    val isBusy = isLoading || checkingAuto
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(DrawerBlueTop, SlateNavy, DrawerBlueBottom)
+                    colors = listOf(Color(0xFFE7F0FD), Color(0xFFF3F6FC), Color(0xFFFCEFF4))
                 )
             )
             .drawBehind {
-                // Top-right warm rose ambient glow
+                // Soft sky tint glow behind top-left
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(BrandRose.copy(alpha = 0.34f), Color.Transparent),
-                        center = Offset(size.width * 0.88f, size.height * 0.08f),
-                        radius = size.width * 0.72f
+                        colors = listOf(Color(0xFF93C5FD).copy(alpha = 0.28f), Color.Transparent),
+                        center = Offset(size.width * 0.10f, size.height * 0.08f),
+                        radius = size.width * 0.65f
                     ),
-                    center = Offset(size.width * 0.88f, size.height * 0.08f),
-                    radius = size.width * 0.72f
+                    center = Offset(size.width * 0.10f, size.height * 0.08f),
+                    radius = size.width * 0.65f
                 )
-                // Bottom-left cool sky ambient glow
+                // Soft emerald hint mid-right
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFF60A5FA).copy(alpha = 0.22f), Color.Transparent),
-                        center = Offset(size.width * 0.12f, size.height * 0.90f),
-                        radius = size.width * 0.78f
+                        colors = listOf(Color(0xFF86EFAC).copy(alpha = 0.20f), Color.Transparent),
+                        center = Offset(size.width * 0.92f, size.height * 0.34f),
+                        radius = size.width * 0.55f
                     ),
-                    center = Offset(size.width * 0.12f, size.height * 0.90f),
-                    radius = size.width * 0.78f
+                    center = Offset(size.width * 0.92f, size.height * 0.34f),
+                    radius = size.width * 0.55f
                 )
-                // Subtle top-center sheen behind logo
+                // Soft rose hint lower-left above dock
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(Color.White.copy(alpha = 0.10f), Color.Transparent),
-                        center = Offset(size.width * 0.50f, size.height * 0.16f),
+                        colors = listOf(Color(0xFFF9A8D4).copy(alpha = 0.22f), Color.Transparent),
+                        center = Offset(size.width * 0.08f, size.height * 0.56f),
                         radius = size.width * 0.52f
                     ),
-                    center = Offset(size.width * 0.50f, size.height * 0.16f),
+                    center = Offset(size.width * 0.08f, size.height * 0.56f),
                     radius = size.width * 0.52f
                 )
-            }
-            .safeDrawingPadding()
+            },
+        contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+                .widthIn(max = 520.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // ── 1. Brand Hero Section (on dark navy gradient) ──
+            // ── 1. Light Pastel Showcase Area (Brand + Framed 3D Hero + Two-Tone Headline) ──
             Column(
                 modifier = Modifier
+                    .weight(1f)
                     .fillMaxWidth()
-                    .widthIn(max = 440.dp)
-                    .padding(top = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .statusBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                // Glowing double-ring app logo frame
-                Box(
-                    modifier = Modifier
-                        .size(92.dp)
-                        .border(
-                            width = 2.dp,
-                            brush = Brush.linearGradient(
-                                listOf(Color(0xFFFDA4AF), Color.White.copy(alpha = 0.85f))
-                            ),
-                            shape = RoundedCornerShape(24.dp)
-                        )
-                        .padding(5.dp),
-                    contentAlignment = Alignment.Center
+                // Sleek Top Brand Lockup
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(19.dp),
-                        shadowElevation = 10.dp,
-                        color = Color.White
+                        shape = RoundedCornerShape(11.dp),
+                        shadowElevation = 4.dp,
+                        color = Color.White,
+                        border = BorderStroke(1.dp, Color(0xFFDBEAFE)),
+                        modifier = Modifier.size(36.dp)
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.app_icon_foreground_1797796685566),
@@ -212,96 +207,141 @@ fun AuthScreen(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(RoundedCornerShape(19.dp))
+                                .clip(RoundedCornerShape(11.dp))
                         )
                     }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Subtle PRO badge pill
-                Surface(
-                    color = Color.White.copy(alpha = 0.13f),
-                    shape = CircleShape,
-                    border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.28f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        color = SlateNavy,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.3).sp
+                    )
+                    Spacer(modifier = Modifier.width(7.dp))
+                    Surface(
+                        color = BrandRose,
+                        shape = CircleShape
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Verified,
-                            contentDescription = null,
-                            tint = Color(0xFFFDA4AF),
-                            modifier = Modifier.size(12.dp)
-                        )
                         Text(
-                            text = "DIGITAL LEDGER • PRO",
+                            text = stringResource(R.string.badge_pro),
                             color = Color.White,
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.6.sp,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                // Softly Framed 3D Hero Illustration Showcase Card
+                Surface(
+                    shape = RoundedCornerShape(28.dp),
+                    color = Color(0xFFF6F7FB),
+                    shadowElevation = 8.dp,
+                    border = BorderStroke(1.5.dp, Color.White),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp)
+                        .aspectRatio(4f / 3f)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_login_hero_1798042327523),
+                        contentDescription = "Digital attendance card and cloud backup illustration",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Two-Tone Editorial Headline (Navy + Brand Rose)
+                Text(
+                    text = "Track Attendance.",
+                    color = SlateNavy,
+                    fontSize = 25.sp,
+                    lineHeight = 29.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.4).sp,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "Pay With Confidence.",
+                    color = BrandRose,
+                    fontSize = 25.sp,
+                    lineHeight = 30.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.4).sp,
+                    textAlign = TextAlign.Center
+                )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = stringResource(R.string.app_name),
-                    color = Color.White,
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.3).sp,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(5.dp))
-
-                Text(
-                    text = stringResource(R.string.app_tagline),
-                    color = Color.White.copy(alpha = 0.80f),
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
+                    text = "Smart 1–31 attendance cards, auto salary sheets & Drive backup.",
+                    color = Color(0xFF475569),
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 10.dp)
+                    modifier = Modifier.padding(horizontal = 8.dp)
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                // Compact glass feature pills row
+                // 3 Soft Pastel-Tinted Trust Pills
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    HeroMiniChip(icon = Icons.Default.Sync, label = "Cloud Sync", dotColor = Color(0xFF60A5FA))
-                    HeroMiniChip(icon = Icons.Default.CloudUpload, label = "Drive Backup", dotColor = Color(0xFF4ADE80))
-                    HeroMiniChip(icon = Icons.Default.PictureAsPdf, label = "PDF & Share", dotColor = Color(0xFFFDA4AF))
+                    TintedTrustChip(
+                        icon = Icons.Default.Sync,
+                        label = "Cloud Sync",
+                        accent = ActionDriveBlue,
+                        bgColor = Color(0xFFE0EEFF)
+                    )
+                    TintedTrustChip(
+                        icon = Icons.Default.CloudDone,
+                        label = "Drive Backup",
+                        accent = StatusPresentGreen,
+                        bgColor = Color(0xFFE3F9EC)
+                    )
+                    TintedTrustChip(
+                        icon = Icons.Default.PictureAsPdf,
+                        label = "PDF",
+                        accent = BrandRose,
+                        bgColor = Color(0xFFFDE8F0)
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // ── 2. Floating Executive Sign-In Card ──
+            // ── 2. Rich Deep Navy Curved Bottom Action Dock ──
             Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 440.dp),
-                shape = RoundedCornerShape(24.dp),
-                color = Color.White,
-                shadowElevation = 14.dp,
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.75f))
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+                color = Color.Transparent,
+                shadowElevation = 14.dp
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    // Subtle top rose-to-blue signature accent line
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(DrawerBlueTop, SlateNavy, DrawerBlueBottom)
+                            )
+                        )
+                        .navigationBarsPadding()
+                ) {
+                    // Thin top rose-to-sky highlight line on dock
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(3.5.dp)
+                            .height(2.5.dp)
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = listOf(BrandRose, DrawerBlueTop, ActionDriveBlue)
+                                    colors = listOf(Color(0xFF60A5FA), Color(0xFFF472B6), BrandRose)
                                 )
                             )
                     )
@@ -309,99 +349,40 @@ fun AuthScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 20.dp),
+                            .padding(horizontal = 24.dp, vertical = 22.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(
-                            text = "Welcome Back",
-                            color = InkDark,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Sign in to sync worker records securely, or continue offline on this device.",
-                            color = MutedText,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp,
-                            textAlign = TextAlign.Center
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        // Clean compact feature list card
-                        Surface(
-                            color = Color(0xFFF8FAFC),
-                            shape = RoundedCornerShape(16.dp),
-                            border = BorderStroke(0.8.dp, Color(0xFFE2E8F0)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                FeatureHighlightRow(
-                                    icon = Icons.Default.Sync,
-                                    tint = ActionDriveBlue,
-                                    title = "Google Login & Cloud Sync",
-                                    subtitle = "Private attendance & salary records per account"
-                                )
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(start = 58.dp, end = 12.dp),
-                                    thickness = 0.6.dp,
-                                    color = Color(0xFFE2E8F0)
-                                )
-                                FeatureHighlightRow(
-                                    icon = Icons.Default.CloudUpload,
-                                    tint = StatusPresentGreen,
-                                    title = "Google Drive Auto Backup",
-                                    subtitle = "Automatic backup & one-tap restore anytime"
-                                )
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(start = 58.dp, end = 12.dp),
-                                    thickness = 0.6.dp,
-                                    color = Color(0xFFE2E8F0)
-                                )
-                                FeatureHighlightRow(
-                                    icon = Icons.Default.PictureAsPdf,
-                                    tint = BrandRose,
-                                    title = "PDF, Salary Sheet & WhatsApp",
-                                    subtitle = "1–31 card, monthly report & instant sharing"
-                                )
-                            }
-                        }
-
                         if (errorMessage != null) {
-                            Spacer(modifier = Modifier.height(14.dp))
                             Surface(
-                                color = StatusAbsentRed.copy(alpha = 0.08f),
+                                color = Color(0xFF7F1D1D).copy(alpha = 0.55f),
                                 shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(0.9.dp, StatusAbsentRed.copy(alpha = 0.35f)),
+                                border = BorderStroke(0.8.dp, Color(0xFFFCA5A5).copy(alpha = 0.55f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.ErrorOutline,
                                         contentDescription = null,
-                                        tint = StatusAbsentRed,
+                                        tint = Color(0xFFFECACA),
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
                                         text = errorMessage.orEmpty(),
-                                        color = StatusAbsentRed,
+                                        color = Color.White,
                                         fontSize = 11.5.sp,
                                         lineHeight = 15.sp,
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
                             }
+                            Spacer(modifier = Modifier.height(12.dp))
                         }
 
-                        Spacer(modifier = Modifier.height(18.dp))
-
-                        // Primary Google Sign-In CTA
+                        // Crisp White Primary Google Sign-In Button (pops strongly on Deep Navy)
                         Button(
                             onClick = {
                                 errorMessage = null
@@ -423,13 +404,13 @@ fun AuthScreen(
                                     }
                                 )
                             },
-                            enabled = !isLoading && !checkingAuto,
-                            shape = RoundedCornerShape(14.dp),
+                            enabled = !isBusy,
+                            shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = ActionDriveBlue,
-                                contentColor = Color.White,
-                                disabledContainerColor = ActionDriveBlue.copy(alpha = 0.7f),
-                                disabledContentColor = Color.White
+                                containerColor = Color.White,
+                                contentColor = InkDark,
+                                disabledContainerColor = Color.White.copy(alpha = 0.80f),
+                                disabledContentColor = SlateNavy
                             ),
                             elevation = ButtonDefaults.buttonElevation(
                                 defaultElevation = 4.dp,
@@ -437,83 +418,58 @@ fun AuthScreen(
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(50.dp)
+                                .height(54.dp)
                                 .testTag("google_sign_in_button")
                         ) {
-                            if (isLoading || checkingAuto) {
+                            if (isBusy) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(18.dp),
-                                    color = Color.White,
+                                    color = DrawerBlueTop,
                                     strokeWidth = 2.dp
                                 )
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Text(
                                     text = if (checkingAuto) "Checking account…" else "Signing in…",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = SlateNavy
                                 )
                             } else {
-                                Icon(
-                                    imageVector = Icons.Default.CloudDone,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                GoogleGMark(size = 21.dp)
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Text(
-                                    text = stringResource(R.string.sign_in_google_cta),
-                                    fontSize = 14.sp,
+                                    text = "Continue with Google",
+                                    fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
+                                    color = InkDark,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
 
-                        // Crisp OR divider
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            HorizontalDivider(modifier = Modifier.weight(1f), thickness = 0.7.dp, color = Color(0xFFE2E8F0))
-                            Text(
-                                text = "OR",
-                                color = Color(0xFF94A3B8),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.8.sp,
-                                modifier = Modifier.padding(horizontal = 10.dp)
-                            )
-                            HorizontalDivider(modifier = Modifier.weight(1f), thickness = 0.7.dp, color = Color(0xFFE2E8F0))
-                        }
+                        Spacer(modifier = Modifier.height(10.dp))
 
-                        // Secondary Skip Login / Offline Mode CTA
+                        // Frosted Secondary Offline Button
                         OutlinedButton(
                             onClick = onSkipLogin,
                             enabled = !isLoading,
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.30f)),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = Color(0xFFF8FAFC),
-                                contentColor = SlateNavy
+                                containerColor = Color.White.copy(alpha = 0.12f),
+                                contentColor = Color.White
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
                                 .testTag("skip_login_button")
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.WifiOff,
-                                contentDescription = null,
-                                tint = SlateNavy,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Skip Login (Continue Offline)",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -521,132 +477,83 @@ fun AuthScreen(
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        // Subtle privacy note with shield icon
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Shield,
-                                contentDescription = null,
-                                tint = StatusPresentGreen,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.auth_multi_user_note),
-                                color = MutedText,
-                                fontSize = 10.sp,
-                                lineHeight = 13.sp,
-                                textAlign = TextAlign.Center
-                            )
-                        }
+                        Text(
+                            text = "Private data per Gmail account • Sign in anytime",
+                            color = Color.White.copy(alpha = 0.68f),
+                            fontSize = 10.5.sp,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        DeveloperCreditBadge(
+                            darkBackground = true,
+                            text = "Developed by Gauri Shankar Katara"
+                        )
                     }
                 }
-            }
-
-            Spacer(modifier = Modifier.height(18.dp))
-
-            // ── 3. Anchored Developer Credit Badge ──
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.padding(bottom = 4.dp)
-            ) {
-                Text(
-                    text = "Offline mode saves locally • Sign in anytime for Cloud Sync",
-                    color = Color.White.copy(alpha = 0.65f),
-                    fontSize = 10.sp,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                DeveloperCreditBadge(
-                    darkBackground = true,
-                    text = "Developed by Gauri Shankar Katara"
-                )
             }
         }
     }
 }
 
 @Composable
-private fun HeroMiniChip(
+private fun TintedTrustChip(
     icon: ImageVector,
     label: String,
-    dotColor: Color
+    accent: Color,
+    bgColor: Color
 ) {
     Surface(
-        color = Color.White.copy(alpha = 0.11f),
+        color = bgColor,
         shape = CircleShape,
-        border = BorderStroke(0.7.dp, Color.White.copy(alpha = 0.22f))
+        border = BorderStroke(0.75.dp, accent.copy(alpha = 0.28f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.5.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = dotColor,
-                modifier = Modifier.size(12.dp)
+                tint = accent,
+                modifier = Modifier.size(13.dp)
             )
             Text(
                 text = label,
-                color = Color.White,
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.SemiBold,
+                color = accent,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1
             )
         }
     }
 }
 
+/**
+ * Crisp high-DPI vector Google "G" mark drawn directly on Canvas.
+ */
 @Composable
-private fun FeatureHighlightRow(
-    icon: ImageVector,
-    tint: Color,
-    title: String,
-    subtitle: String
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(tint.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = InkDark,
-                fontSize = 12.5.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitle,
-                color = MutedText,
-                fontSize = 10.5.sp,
-                lineHeight = 14.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+private fun GoogleGMark(size: Dp) {
+    Canvas(modifier = Modifier.size(size)) {
+        val strokeWidth = this.size.minDimension * 0.21f
+        val inset = strokeWidth / 2f
+        val arcSize = Size(this.size.width - strokeWidth, this.size.height - strokeWidth)
+        val topLeft = Offset(inset, inset)
+        val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
+
+        drawArc(Color(0xFFEA4335), startAngle = 205f, sweepAngle = 110f, useCenter = false, topLeft = topLeft, size = arcSize, style = stroke)
+        drawArc(Color(0xFFFBBC05), startAngle = 135f, sweepAngle = 72f, useCenter = false, topLeft = topLeft, size = arcSize, style = stroke)
+        drawArc(Color(0xFF34A853), startAngle = 35f, sweepAngle = 102f, useCenter = false, topLeft = topLeft, size = arcSize, style = stroke)
+        drawArc(Color(0xFF4285F4), startAngle = -15f, sweepAngle = 52f, useCenter = false, topLeft = topLeft, size = arcSize, style = stroke)
+
+        val barY = this.size.height / 2f
+        drawLine(
+            color = Color(0xFF4285F4),
+            start = Offset(this.size.width * 0.50f, barY),
+            end = Offset(this.size.width - inset * 0.35f, barY),
+            strokeWidth = strokeWidth * 0.95f
+        )
     }
 }
