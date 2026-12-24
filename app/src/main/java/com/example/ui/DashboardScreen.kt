@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -353,7 +352,7 @@ fun DashboardScreen(
                             radius = size.width * 0.45f
                         )
                     }
-                    .padding(bottom = 44.dp)
+                    .padding(bottom = 18.dp)
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     // Top Greeting & Action Bar
@@ -552,9 +551,73 @@ fun DashboardScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                    // Hero Position: Clean Glassmorphic Calendar (Tap any date to view P/½/A/OT popup!)
+                    // ── 2. Quick Actions Ribbon (above Calendar) ──
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        shadowElevation = 6.dp,
+                        color = Color.Transparent,
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.88f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(
+                                            Color(0xFFFFFFFF),
+                                            Color(0xFFFDF2F8),
+                                            Color(0xFFF0F9FF)
+                                        )
+                                    )
+                                )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 6.dp, vertical = 9.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                FloatingActionChip(
+                                    icon = Icons.Default.CreditCard,
+                                    label = "Open Card",
+                                    gradient = listOf(DrawerBlueTop, ActionDriveBlue),
+                                    onClick = onOpenCard,
+                                    modifier = Modifier.weight(1f).testTag("dash_open_card_btn")
+                                )
+                                FloatingActionChip(
+                                    icon = Icons.Default.BarChart,
+                                    label = "All Report",
+                                    gradient = listOf(Color(0xFF0F766E), ActionReportTeal),
+                                    onClick = onOpenReport,
+                                    modifier = Modifier.weight(1f).testTag("dash_all_report_btn")
+                                )
+                                FloatingActionChip(
+                                    icon = Icons.Default.PersonAdd,
+                                    label = "Add Worker",
+                                    gradient = listOf(Color(0xFF15803D), ActionAddGreen),
+                                    onClick = onAddWorker,
+                                    modifier = Modifier.weight(1f).testTag("dash_add_worker_btn")
+                                )
+                                FloatingActionChip(
+                                    icon = Icons.Default.Print,
+                                    label = "Export PDF",
+                                    gradient = listOf(BrandRose, Color(0xFF9333EA)),
+                                    onClick = onExportPdf,
+                                    modifier = Modifier.weight(1f).testTag("dash_export_pdf_btn")
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // ── 3. Clean Glassmorphic Calendar (Tap any date to view P/½/A/OT popup!) ──
                     HeroCalendarGlassCard(
                         monthKey = state.selectedMonth,
                         fullMonthLabel = fullMonth,
@@ -566,93 +629,14 @@ fun DashboardScreen(
                 }
             }
 
-            // ── 2. Overlapping Floating Quick Actions Ribbon ──
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                shadowElevation = 10.dp,
-                color = Color.Transparent,
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.90f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp)
-                    .offset(y = (-28).dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(
-                                    Color(0xFFFFFFFF),
-                                    Color(0xFFFDF2F8),
-                                    Color(0xFFF0F9FF)
-                                )
-                            )
-                        )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 6.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        FloatingActionChip(
-                            icon = Icons.Default.CreditCard,
-                            label = "Open Card",
-                            gradient = listOf(DrawerBlueTop, ActionDriveBlue),
-                            onClick = onOpenCard,
-                            modifier = Modifier.weight(1f).testTag("dash_open_card_btn")
-                        )
-                        FloatingActionChip(
-                            icon = Icons.Default.BarChart,
-                            label = "All Report",
-                            gradient = listOf(Color(0xFF0F766E), ActionReportTeal),
-                            onClick = onOpenReport,
-                            modifier = Modifier.weight(1f).testTag("dash_all_report_btn")
-                        )
-                        FloatingActionChip(
-                            icon = Icons.Default.PersonAdd,
-                            label = "Add Worker",
-                            gradient = listOf(Color(0xFF15803D), ActionAddGreen),
-                            onClick = onAddWorker,
-                            modifier = Modifier.weight(1f).testTag("dash_add_worker_btn")
-                        )
-                        FloatingActionChip(
-                            icon = Icons.Default.Print,
-                            label = "Export PDF",
-                            gradient = listOf(BrandRose, Color(0xFF9333EA)),
-                            onClick = onExportPdf,
-                            modifier = Modifier.weight(1f).testTag("dash_export_pdf_btn")
-                        )
-                    }
-                }
-            }
-
-            // ── 3. Main Gradient Body: Yearly Payroll Graph + Attendance Analytics ──
+            // ── 4. Main Gradient Body: Attendance Analytics first, then Yearly Payroll Graph ──
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = (-12).dp)
-                    .padding(horizontal = 14.dp),
+                    .padding(start = 14.dp, end = 14.dp, top = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Moved to Calendar's spot: Vibrant Gradient Yearly Payroll Graph Card
-                YearlyPayrollGradientCard(
-                    yearLabel = selectedYear,
-                    selectedMonthKey = state.selectedMonth,
-                    yearlyTotal = yearlyTotalNet,
-                    selectedMonthNet = sumNet,
-                    paidAmount = paidAmount,
-                    unpaidAmount = unpaidAmount,
-                    paidCount = paidCount,
-                    totalWorkers = state.workers.size,
-                    otHours = sumOt,
-                    months = yearlyPayroll,
-                    onSelectMonth = onSelectMonth
-                )
-
-                // Attendance Analytics Donut Card with Soft Pastel Gradient Polish
+                // Attendance Analytics Donut Card (directly below Calendar)
                 Surface(
                     shape = RoundedCornerShape(22.dp),
                     shadowElevation = 4.dp,
@@ -786,6 +770,21 @@ fun DashboardScreen(
                         }
                     }
                 }
+
+                // Yearly Payroll Graph Card (after Attendance Analytics)
+                YearlyPayrollGradientCard(
+                    yearLabel = selectedYear,
+                    selectedMonthKey = state.selectedMonth,
+                    yearlyTotal = yearlyTotalNet,
+                    selectedMonthNet = sumNet,
+                    paidAmount = paidAmount,
+                    unpaidAmount = unpaidAmount,
+                    paidCount = paidCount,
+                    totalWorkers = state.workers.size,
+                    otHours = sumOt,
+                    months = yearlyPayroll,
+                    onSelectMonth = onSelectMonth
+                )
 
                 Spacer(modifier = Modifier.height(4.dp))
                 DeveloperCreditBadge()
