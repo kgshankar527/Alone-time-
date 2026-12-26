@@ -84,7 +84,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-private object IstTimeHelper {
+internal object IstTimeHelper {
     val timeZone: TimeZone = TimeZone.getTimeZone("Asia/Kolkata")
     private val indianLocale = Locale("en", "IN")
 
