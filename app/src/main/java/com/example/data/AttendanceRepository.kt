@@ -127,12 +127,16 @@ class AttendanceRepository(private val db: FirebaseFirestore) {
             rawDays?.forEach { (dayKey, dayVal) ->
                 val k = dayKey?.toString() ?: return@forEach
                 val vMap = dayVal as? Map<*, *> ?: return@forEach
-                parsedDays[k] = mapOf(
-                    "st" to (vMap["st"]?.toString().orEmpty()),
-                    "at" to (vMap["at"]?.toString().orEmpty()),
-                    "upad" to (vMap["upad"]?.toString().orEmpty()),
-                    "sign" to (vMap["sign"]?.toString().orEmpty())
-                )
+                parsedDays[k] = buildMap {
+                    put("st", vMap["st"]?.toString().orEmpty())
+                    put("at", vMap["at"]?.toString().orEmpty())
+                    put("upad", vMap["upad"]?.toString().orEmpty())
+                    put("sign", vMap["sign"]?.toString().orEmpty())
+                    val inStr = vMap["in"]?.toString().orEmpty()
+                    val outStr = vMap["out"]?.toString().orEmpty()
+                    if (inStr.isNotBlank()) put("in", inStr)
+                    if (outStr.isNotBlank()) put("out", outStr)
+                }
             }
             AttendanceRecord(
                 id = doc.id,

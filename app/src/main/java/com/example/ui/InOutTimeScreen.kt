@@ -177,7 +177,7 @@ private data class WorkerInOutRow(
 fun InOutTimeScreen(
     state: AttendanceUiState,
     onBack: () -> Unit,
-    onShiftMonth: (Int) -> Unit,
+    onSelectDay: (dayNumber: Int, targetMonth: String?) -> Unit,
     onUpdateInOut: (workerId: String, monthKey: String, dayNumber: Int, inTime: String, outTime: String, toastMessage: String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -201,11 +201,8 @@ fun InOutTimeScreen(
         AttendanceCalculations.daysInMonth(state.selectedMonth)
     }
 
-    var selectedDay by rememberSaveable(state.selectedMonth) {
-        val defaultDay = if (state.selectedMonth == istTodayMonth) istTodayDay else 1
-        mutableIntStateOf(defaultDay.coerceIn(1, daysInSelectedMonth))
-    }
-    val safeDay = selectedDay.coerceIn(1, daysInSelectedMonth)
+    val defaultDayForMonth = if (state.selectedMonth == istTodayMonth) istTodayDay else 1
+    val safeDay = (state.inOutSelectedDay ?: defaultDayForMonth).coerceIn(1, daysInSelectedMonth)
     val isIstToday = state.selectedMonth == istTodayMonth && safeDay == istTodayDay
 
     val recordMap = remember(state.records) { state.records.associateBy { it.id } }
@@ -506,11 +503,11 @@ fun InOutTimeScreen(
                                 IconButton(
                                     onClick = {
                                         if (safeDay > 1) {
-                                            selectedDay = safeDay - 1
+                                            onSelectDay(safeDay - 1, null)
                                         } else {
                                             val prevMonth = AttendanceCalculations.shiftMonth(state.selectedMonth, -1)
-                                            onShiftMonth(-1)
-                                            selectedDay = AttendanceCalculations.daysInMonth(prevMonth)
+                                            val lastDayOfPrev = AttendanceCalculations.daysInMonth(prevMonth)
+                                            onSelectDay(lastDayOfPrev, prevMonth)
                                         }
                                     },
                                     modifier = Modifier.testTag("inout_prev_day")
@@ -536,10 +533,10 @@ fun InOutTimeScreen(
                                 IconButton(
                                     onClick = {
                                         if (safeDay < daysInSelectedMonth) {
-                                            selectedDay = safeDay + 1
+                                            onSelectDay(safeDay + 1, null)
                                         } else {
-                                            onShiftMonth(1)
-                                            selectedDay = 1
+                                            val nextMonth = AttendanceCalculations.shiftMonth(state.selectedMonth, 1)
+                                            onSelectDay(1, nextMonth)
                                         }
                                     },
                                     modifier = Modifier.testTag("inout_next_day")
@@ -563,17 +560,7 @@ fun InOutTimeScreen(
                                     .minimumInteractiveComponentSize()
                                     .clip(CircleShape)
                                     .clickable {
-                                        if (state.selectedMonth != istTodayMonth) {
-                                            // Shift delta toward IST today month
-                                            val curParts = state.selectedMonth.split("-")
-                                            val tgtParts = istTodayMonth.split("-")
-                                            if (curParts.size == 2 && tgtParts.size == 2) {
-                                                val diff = (tgtParts[0].toInt() - curParts[0].toInt()) * 12 +
-                                                    (tgtParts[1].toInt() - curParts[1].toInt())
-                                                if (diff != 0) onShiftMonth(diff)
-                                            }
-                                        }
-                                        selectedDay = istTodayDay
+                                        onSelectDay(istTodayDay, istTodayMonth)
                                     }
                                     .testTag("inout_jump_today")
                             ) {

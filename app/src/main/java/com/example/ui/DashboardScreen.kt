@@ -145,7 +145,8 @@ fun DashboardScreen(
     isHomeScreen: Boolean = true,
     onSelectMonth: (String) -> Unit = {},
     @Suppress("UNUSED_PARAMETER") onToggleSalaryPaid: (String) -> Unit = {},
-    onOpenInOut: () -> Unit = {}
+    onOpenInOut: () -> Unit = {},
+    onOpenInOutForDay: (Int) -> Unit = { onOpenInOut() }
 ) {
     if (!isHomeScreen) {
         BackHandler(onBack = onBack)
@@ -314,7 +315,7 @@ fun DashboardScreen(
             },
             onOpenInOut = {
                 popupDay = null
-                onOpenInOut()
+                onOpenInOutForDay(day)
             }
         )
     }
@@ -1159,17 +1160,17 @@ private fun CalendarDayDetailDialog(
     ) {
         Surface(
             color = Color.White,
-            shape = RoundedCornerShape(24.dp),
-            shadowElevation = 14.dp,
+            shape = RoundedCornerShape(20.dp),
+            shadowElevation = 12.dp,
             border = BorderStroke(1.dp, Color(0xFFE0E7FF)),
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 420.dp)
-                .padding(horizontal = 18.dp)
+                .widthIn(max = 345.dp)
+                .padding(horizontal = 24.dp)
                 .testTag("calendar_day_detail_dialog")
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                // Gradient Dialog Header
+                // Compact Gradient Dialog Header
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1182,45 +1183,22 @@ private fun CalendarDayDetailDialog(
                                 }
                             )
                         )
-                        .padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp)
+                        .padding(start = 13.dp, end = 2.dp, top = 5.dp, bottom = 5.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (isToday) "● TODAY'S ATTENDANCE" else "DAILY ATTENDANCE",
-                                color = Color.White.copy(alpha = 0.80f),
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 0.8.sp
-                            )
-                            Text(
-                                text = "$dayNum $monthLabel $yearLabel",
-                                color = Color.White,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
-                        if (aggregate.totalUpad > 0.0) {
-                            Surface(
-                                color = Color(0xFFFEE2E2).copy(alpha = 0.22f),
-                                shape = CircleShape,
-                                border = BorderStroke(0.8.dp, Color(0xFFFCA5A5).copy(alpha = 0.6f))
-                            ) {
-                                Text(
-                                    text = "Adv ${AttendanceCalculations.formatInr(aggregate.totalUpad.toLong())}",
-                                    color = Color(0xFFFECACA),
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = JetBrainsMono,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(2.dp))
-                        }
+                        Text(
+                            text = if (isToday) "● $dayNum $monthLabel $yearLabel" else "$dayNum $monthLabel $yearLabel",
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
                         // 12H / 24H IST Format Toggle
                         Box(
                             contentAlignment = Alignment.Center,
@@ -1247,7 +1225,7 @@ private fun CalendarDayDetailDialog(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(32.dp)
+                                    .size(28.dp)
                                     .clip(CircleShape)
                                     .background(Color.White.copy(alpha = 0.18f)),
                                 contentAlignment = Alignment.Center
@@ -1256,24 +1234,24 @@ private fun CalendarDayDetailDialog(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Close",
                                     tint = Color.White,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }
                     }
                 }
 
-                // Popup Body
+                // Compact Popup Body
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     // P / ½ / A / OT Hrs Stat Row (active = dark solid, zero = light faded)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         CalendarDayStatPill(
                             label = "P",
@@ -1297,96 +1275,12 @@ private fun CalendarDayDetailDialog(
                             modifier = Modifier.weight(1f)
                         )
                         CalendarDayStatPill(
-                            label = "OT Hrs",
+                            label = "OT",
                             value = "${AttendanceCalculations.formatNumber(aggregate.otHours)}h",
                             activeColor = Color(0xFF1D4ED8),
                             isActive = aggregate.otHours > 0.0,
-                            modifier = Modifier.weight(1.25f)
+                            modifier = Modifier.weight(1.2f)
                         )
-                    }
-
-                    // Compact IST In/Out Summary Strip (active = deep/dark, none = light/faded)
-                    Surface(
-                        color = if (aggregate.hasInOut) Color(0xFFEDE9FE) else Color(0xFFF8FAFC),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(
-                            if (aggregate.hasInOut) 1.dp else 0.75.dp,
-                            if (aggregate.hasInOut) Color(0xFF8B5CF6) else Color(0xFFE2E8F0)
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.AccessTime,
-                                    contentDescription = null,
-                                    tint = if (aggregate.hasInOut) Color(0xFF4C1D95) else Color(0xFF94A3B8),
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = "IST IN/OUT",
-                                    color = if (aggregate.hasInOut) Color(0xFF4C1D95) else Color(0xFF94A3B8),
-                                    fontSize = 9.5.sp,
-                                    fontWeight = if (aggregate.hasInOut) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                    letterSpacing = 0.5.sp
-                                )
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Surface(
-                                    color = if (aggregate.inCount > 0) Color(0xFF047857) else Color(0xFFE2E8F0).copy(alpha = 0.65f),
-                                    shape = CircleShape
-                                ) {
-                                    Text(
-                                        text = "IN ${aggregate.inCount}",
-                                        color = if (aggregate.inCount > 0) Color.White else Color(0xFF94A3B8),
-                                        fontSize = 9.5.sp,
-                                        fontWeight = if (aggregate.inCount > 0) FontWeight.ExtraBold else FontWeight.Medium,
-                                        fontFamily = JetBrainsMono,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                                    )
-                                }
-                                Surface(
-                                    color = if (aggregate.outCount > 0) Color(0xFFBE123C) else Color(0xFFE2E8F0).copy(alpha = 0.65f),
-                                    shape = CircleShape
-                                ) {
-                                    Text(
-                                        text = "OUT ${aggregate.outCount}",
-                                        color = if (aggregate.outCount > 0) Color.White else Color(0xFF94A3B8),
-                                        fontSize = 9.5.sp,
-                                        fontWeight = if (aggregate.outCount > 0) FontWeight.ExtraBold else FontWeight.Medium,
-                                        fontFamily = JetBrainsMono,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                                    )
-                                }
-                                if (aggregate.totalDutyMinutes > 0) {
-                                    Surface(
-                                        color = Color(0xFF5B21B6),
-                                        shape = CircleShape
-                                    ) {
-                                        Text(
-                                            text = "Duty ${IstTimeHelper.formatDuration(aggregate.totalDutyMinutes)}",
-                                            color = Color.White,
-                                            fontSize = 9.5.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontFamily = JetBrainsMono,
-                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
                     }
 
                     if (aggregate.entries.isEmpty()) {
@@ -1401,9 +1295,9 @@ private fun CalendarDayDetailDialog(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = 270.dp)
+                                .heightIn(max = 175.dp)
                                 .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             aggregate.entries.forEach { row ->
                                 val hasStatus = row.status == "P" || row.status == "½" || row.status == "A"
@@ -1420,9 +1314,9 @@ private fun CalendarDayDetailDialog(
                                 val hasRowAny = hasStatus || hasOt || hasIn || hasOut || row.upad > 0.0
                                 Surface(
                                     color = if (hasRowAny) Color.White else Color(0xFFF8FAFC),
-                                    shape = RoundedCornerShape(13.dp),
+                                    shape = RoundedCornerShape(10.dp),
                                     border = BorderStroke(
-                                        if (hasIn || hasOut) 1.dp else 0.75.dp,
+                                        if (hasIn || hasOut) 1.dp else 0.7.dp,
                                         when {
                                             hasIn || hasOut -> Color(0xFFA78BFA)
                                             hasRowAny -> Color(0xFFCBD5E1)
@@ -1431,27 +1325,27 @@ private fun CalendarDayDetailDialog(
                                     ),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(13.dp))
+                                        .clip(RoundedCornerShape(10.dp))
                                         .clickable { onOpenWorkerCard(row.workerId) }
                                 ) {
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(7.dp)
                                         ) {
                                             Box(
                                                 modifier = Modifier
-                                                    .size(28.dp)
+                                                    .size(23.dp)
                                                     .clip(CircleShape)
                                                     .background(statusBg)
                                                     .border(
-                                                        1.dp,
+                                                        0.8.dp,
                                                         if (hasStatus) statusBg else Color(0xFFE2E8F0),
                                                         CircleShape
                                                     ),
@@ -1460,7 +1354,7 @@ private fun CalendarDayDetailDialog(
                                                 Text(
                                                     text = row.status.ifBlank { "–" },
                                                     color = statusTextColor,
-                                                    fontSize = 11.sp,
+                                                    fontSize = 9.5.sp,
                                                     fontWeight = if (hasStatus) FontWeight.ExtraBold else FontWeight.Medium,
                                                     fontFamily = JetBrainsMono
                                                 )
@@ -1468,7 +1362,7 @@ private fun CalendarDayDetailDialog(
                                             Text(
                                                 text = row.name,
                                                 color = if (hasRowAny) InkDark else Color(0xFF64748B),
-                                                fontSize = 12.5.sp,
+                                                fontSize = 11.5.sp,
                                                 fontWeight = if (hasRowAny) FontWeight.Bold else FontWeight.Medium,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
@@ -1477,22 +1371,22 @@ private fun CalendarDayDetailDialog(
                                             Surface(
                                                 color = if (hasOt) Color(0xFF1D4ED8) else Color(0xFFF1F5F9),
                                                 shape = CircleShape,
-                                                border = if (hasOt) null else BorderStroke(0.6.dp, Color(0xFFE2E8F0))
+                                                border = if (hasOt) null else BorderStroke(0.5.dp, Color(0xFFE2E8F0))
                                             ) {
                                                 Text(
                                                     text = "OT ${AttendanceCalculations.formatNumber(row.otHours)}h",
                                                     color = if (hasOt) Color.White else Color(0xFF94A3B8),
-                                                    fontSize = 10.sp,
+                                                    fontSize = 9.sp,
                                                     fontWeight = if (hasOt) FontWeight.ExtraBold else FontWeight.Medium,
                                                     fontFamily = JetBrainsMono,
-                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                 )
                                             }
                                             if (row.upad > 0.0) {
                                                 Text(
                                                     text = "₹${AttendanceCalculations.formatNumber(row.upad)}",
                                                     color = Color(0xFFBE123C),
-                                                    fontSize = 10.sp,
+                                                    fontSize = 9.sp,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     fontFamily = JetBrainsMono
                                                 )
@@ -1503,51 +1397,51 @@ private fun CalendarDayDetailDialog(
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(start = 37.dp),
+                                                .padding(start = 30.dp),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                                         ) {
                                             Surface(
                                                 color = if (hasIn) Color(0xFF047857) else Color(0xFFF1F5F9),
-                                                shape = RoundedCornerShape(8.dp),
-                                                border = if (hasIn) null else BorderStroke(0.6.dp, Color(0xFFE2E8F0))
+                                                shape = RoundedCornerShape(6.dp),
+                                                border = if (hasIn) null else BorderStroke(0.5.dp, Color(0xFFE2E8F0))
                                             ) {
                                                 Text(
                                                     text = "IN ${IstTimeHelper.formatTimeDisplay(row.inTime, use24Hour)}",
                                                     color = if (hasIn) Color.White else Color(0xFF94A3B8),
-                                                    fontSize = 9.5.sp,
+                                                    fontSize = 8.5.sp,
                                                     fontWeight = if (hasIn) FontWeight.ExtraBold else FontWeight.Medium,
                                                     fontFamily = JetBrainsMono,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp)
+                                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
                                                 )
                                             }
                                             Surface(
                                                 color = if (hasOut) Color(0xFFBE123C) else Color(0xFFF1F5F9),
-                                                shape = RoundedCornerShape(8.dp),
-                                                border = if (hasOut) null else BorderStroke(0.6.dp, Color(0xFFE2E8F0))
+                                                shape = RoundedCornerShape(6.dp),
+                                                border = if (hasOut) null else BorderStroke(0.5.dp, Color(0xFFE2E8F0))
                                             ) {
                                                 Text(
                                                     text = "OUT ${IstTimeHelper.formatTimeDisplay(row.outTime, use24Hour)}",
                                                     color = if (hasOut) Color.White else Color(0xFF94A3B8),
-                                                    fontSize = 9.5.sp,
+                                                    fontSize = 8.5.sp,
                                                     fontWeight = if (hasOut) FontWeight.ExtraBold else FontWeight.Medium,
                                                     fontFamily = JetBrainsMono,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp)
+                                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
                                                 )
                                             }
                                             if (row.dutyMinutes != null) {
                                                 Spacer(modifier = Modifier.weight(1f))
                                                 Surface(
                                                     color = Color(0xFF4338CA),
-                                                    shape = RoundedCornerShape(8.dp)
+                                                    shape = RoundedCornerShape(6.dp)
                                                 ) {
                                                     Text(
                                                         text = IstTimeHelper.formatDuration(row.dutyMinutes),
                                                         color = Color.White,
-                                                        fontSize = 9.5.sp,
+                                                        fontSize = 8.5.sp,
                                                         fontWeight = FontWeight.ExtraBold,
                                                         fontFamily = JetBrainsMono,
-                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp)
+                                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
                                                     )
                                                 }
                                             }
@@ -1561,35 +1455,35 @@ private fun CalendarDayDetailDialog(
                     // Bottom Action Row: In / Out Time + Open Card
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Surface(
                             color = Color(0xFFF5F3FF),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(11.dp),
                             border = BorderStroke(1.dp, Color(0xFFC4B5FD)),
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(11.dp))
                                 .clickable(onClick = onOpenInOut)
                                 .testTag("calendar_dialog_open_inout_btn")
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.AccessTime,
                                     contentDescription = null,
                                     tint = Color(0xFF6D28D9),
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(5.dp))
                                 Text(
-                                    text = "In / Out Time",
+                                    text = "In / Out",
                                     color = Color(0xFF5B21B6),
-                                    fontSize = 12.5.sp,
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     maxLines = 1
                                 )
@@ -1597,11 +1491,11 @@ private fun CalendarDayDetailDialog(
                         }
                         Surface(
                             color = Color.Transparent,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(11.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(11.dp))
                                 .background(
                                     Brush.horizontalGradient(
                                         listOf(DrawerBlueTop, ActionDriveBlue, BrandRose)
@@ -1612,12 +1506,12 @@ private fun CalendarDayDetailDialog(
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                             ) {
                                 Text(
                                     text = "Open Card",
                                     color = Color.White,
-                                    fontSize = 12.5.sp,
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     maxLines = 1
                                 )
@@ -2128,24 +2022,24 @@ private fun CalendarDayStatPill(
 ) {
     Surface(
         color = if (isActive) activeColor else Color(0xFFF1F5F9),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(8.dp),
         border = BorderStroke(
-            width = if (isActive) 1.dp else 0.75.dp,
+            width = if (isActive) 0.9.dp else 0.7.dp,
             color = if (isActive) activeColor else Color(0xFFE2E8F0)
         ),
-        shadowElevation = if (isActive) 2.dp else 0.dp,
+        shadowElevation = if (isActive) 1.5.dp else 0.dp,
         modifier = modifier
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 6.dp),
+                .padding(horizontal = 3.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = value,
                 color = if (isActive) Color.White else Color(0xFF94A3B8),
-                fontSize = 13.sp,
+                fontSize = 11.5.sp,
                 fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.SemiBold,
                 fontFamily = JetBrainsMono,
                 maxLines = 1
@@ -2153,7 +2047,7 @@ private fun CalendarDayStatPill(
             Text(
                 text = label,
                 color = if (isActive) Color.White.copy(alpha = 0.90f) else Color(0xFF94A3B8),
-                fontSize = 8.5.sp,
+                fontSize = 7.5.sp,
                 fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1
             )

@@ -403,7 +403,10 @@ object AttendanceCalculations {
         val recById = currentRecords.associateBy { it.id }
         incoming.records.forEach { (key, ir) ->
             val cr = recById[key] ?: return@forEach
-            val incomingNonEmpty = ir.rows.count { it.st.isNotBlank() || it.at.isNotBlank() || it.upad.isNotBlank() || it.sign.isNotBlank() }
+            val incomingNonEmpty = ir.rows.count {
+                it.st.isNotBlank() || it.at.isNotBlank() || it.upad.isNotBlank() ||
+                    it.sign.isNotBlank() || it.inTime.isNotBlank() || it.outTime.isNotBlank()
+            }
             val currentNonEmpty = cr.days.values.count { !DayAttendance.fromMap(it).isEmpty() }
             val currentSum = calculateSummary(cr)
             val incomingRate = ir.rate.toDoubleOrNull() ?: 0.0

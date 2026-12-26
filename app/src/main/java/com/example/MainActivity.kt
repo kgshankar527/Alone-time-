@@ -557,13 +557,16 @@ private fun AttendanceWorkspace(
                     onSelectMonth = { viewModel.selectMonth(it) },
                     onToggleSalaryPaid = { viewModel.toggleSalaryPaid(it) },
                     onOpenInOut = { viewModel.openInOutScreen() },
+                    onOpenInOutForDay = { day -> viewModel.openInOutScreen(initialDay = day) },
                     modifier = Modifier.padding(innerPadding)
                 )
             } else if (state.showInOutScreen) {
                 InOutTimeScreen(
                     state = state,
                     onBack = { viewModel.closeInOutScreen() },
-                    onShiftMonth = { viewModel.shiftMonth(it) },
+                    onSelectDay = { dayNumber, targetMonth ->
+                        viewModel.selectInOutDay(dayNumber, targetMonth)
+                    },
                     onUpdateInOut = { workerId, monthKey, dayNumber, inTime, outTime, toastMessage ->
                         viewModel.updateDayInOutTime(
                             workerId = workerId,

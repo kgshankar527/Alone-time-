@@ -48,6 +48,7 @@ data class AttendanceUiState(
     val showReportScreen: Boolean = false,
     val showSettingsScreen: Boolean = false,
     val showInOutScreen: Boolean = false,
+    val inOutSelectedDay: Int? = null,
     val showDashboardScreen: Boolean = true,
     val returnToDashboard: Boolean = true,
     val isSynced: Boolean = false,
@@ -329,15 +330,28 @@ class AttendanceViewModel(
         }
     }
 
-    fun openInOutScreen() {
+    fun openInOutScreen(initialDay: Int? = null) {
         _uiState.update {
             it.copy(
                 returnToDashboard = it.showDashboardScreen || (it.returnToDashboard && (it.showSettingsScreen || it.showReportScreen || it.showInOutScreen)),
                 showInOutScreen = true,
+                inOutSelectedDay = initialDay?.coerceIn(1, AttendanceCalculations.daysInMonth(it.selectedMonth)) ?: it.inOutSelectedDay,
                 showReportScreen = false,
                 showSettingsScreen = false,
                 showDashboardScreen = false
             )
+        }
+    }
+
+    fun selectInOutDay(day: Int, targetMonth: String? = null) {
+        val nextMonth = targetMonth?.takeIf { AttendanceCalculations.isValidMonthKey(it) }
+        if (nextMonth != null && nextMonth != _uiState.value.selectedMonth) {
+            selectMonth(nextMonth)
+        }
+        val activeMonth = nextMonth ?: _uiState.value.selectedMonth
+        val maxDay = AttendanceCalculations.daysInMonth(activeMonth)
+        _uiState.update {
+            it.copy(inOutSelectedDay = day.coerceIn(1, maxDay))
         }
     }
 
