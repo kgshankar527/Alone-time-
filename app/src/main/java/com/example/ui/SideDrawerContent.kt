@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.BarChart
@@ -84,7 +85,8 @@ fun SideDrawerContent(
     onOpenReport: () -> Unit,
     onShareWhatsApp: () -> Unit,
     onOpenSettings: () -> Unit = {},
-    onOpenDashboard: () -> Unit = {}
+    onOpenDashboard: () -> Unit = {},
+    onOpenInOut: () -> Unit = {}
 ) {
     val activeWorker = state.activeWorker
     val summary = state.activeSummary
@@ -394,6 +396,69 @@ fun SideDrawerContent(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
                             tint = BrandRose,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                // Quick Daily In/Out Time (IST) Shortcut Card
+                Surface(
+                    color = Color.White.copy(alpha = 0.97f),
+                    shape = RoundedCornerShape(16.dp),
+                    shadowElevation = 2.dp,
+                    border = BorderStroke(0.9.dp, Color(0xFF0891B2).copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(onClick = onOpenInOut)
+                        .testTag("drawer_open_inout_button")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 54.dp)
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(Color(0xFF0284C7), Color(0xFF10B981))
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AccessTime,
+                                contentDescription = "Open In/Out Time",
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "In / Out Time (IST)",
+                                color = InkDark,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = "Daily punch log • 12H / 24H",
+                                color = MutedText,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = Color(0xFF0284C7),
                             modifier = Modifier.size(18.dp)
                         )
                     }

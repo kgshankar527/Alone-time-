@@ -90,7 +90,14 @@ class AttendanceLocalStore(private val context: Context) {
             if (!AttendanceCalculations.isValidMonthKey(month)) return@mapNotNull null
             val dayMap = mutableMapOf<String, Map<String, String>>()
             br.rows.forEachIndexed { idx, row ->
-                val entry = DayAttendance(row.st, row.at, row.upad, row.sign)
+                val entry = DayAttendance(
+                    status = row.st,
+                    allTime = row.at,
+                    upad = row.upad,
+                    sign = row.sign,
+                    inTime = row.inTime,
+                    outTime = row.outTime
+                )
                 if (!entry.isEmpty() && idx in 0..30) {
                     dayMap[(idx + 1).toString()] = entry.toFieldMap()
                 }

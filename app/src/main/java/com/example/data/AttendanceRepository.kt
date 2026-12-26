@@ -459,7 +459,14 @@ class AttendanceRepository(private val db: FirebaseFirestore) {
 
             val dayMap = mutableMapOf<String, Map<String, String>>()
             ir.rows.forEachIndexed { idx, row ->
-                val dayEntry = DayAttendance(row.st, row.at, row.upad, row.sign)
+                val dayEntry = DayAttendance(
+                    status = row.st,
+                    allTime = row.at,
+                    upad = row.upad,
+                    sign = row.sign,
+                    inTime = row.inTime,
+                    outTime = row.outTime
+                )
                 if (!dayEntry.isEmpty() && idx in 0..30) {
                     dayMap[(idx + 1).toString()] = dayEntry.toFieldMap()
                 }

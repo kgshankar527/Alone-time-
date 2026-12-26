@@ -59,6 +59,7 @@ import com.example.ui.CompanyEditorDialog
 import com.example.ui.ConfirmActionDialog
 import com.example.ui.ConflictResolutionDialog
 import com.example.ui.DashboardScreen
+import com.example.ui.InOutTimeScreen
 import com.example.ui.MonthlyReportScreen
 import com.example.ui.PendingDriveAction
 import com.example.ui.SetAppLockPinDialog
@@ -384,7 +385,7 @@ private fun AttendanceWorkspace(
 
     ModalNavigationDrawer(
         drawerState = drawerState,
-        gesturesEnabled = !state.showSettingsScreen && !state.showReportScreen,
+        gesturesEnabled = !state.showSettingsScreen && !state.showReportScreen && !state.showInOutScreen,
         drawerContent = {
             SideDrawerContent(
                 state = state,
@@ -428,6 +429,10 @@ private fun AttendanceWorkspace(
                 onOpenDashboard = {
                     scope.launch { drawerState.close() }
                     viewModel.openDashboardScreen()
+                },
+                onOpenInOut = {
+                    scope.launch { drawerState.close() }
+                    viewModel.openInOutScreen()
                 }
             )
         }
@@ -551,6 +556,24 @@ private fun AttendanceWorkspace(
                     onShiftMonth = { viewModel.shiftMonth(it) },
                     onSelectMonth = { viewModel.selectMonth(it) },
                     onToggleSalaryPaid = { viewModel.toggleSalaryPaid(it) },
+                    onOpenInOut = { viewModel.openInOutScreen() },
+                    modifier = Modifier.padding(innerPadding)
+                )
+            } else if (state.showInOutScreen) {
+                InOutTimeScreen(
+                    state = state,
+                    onBack = { viewModel.closeInOutScreen() },
+                    onShiftMonth = { viewModel.shiftMonth(it) },
+                    onUpdateInOut = { workerId, monthKey, dayNumber, inTime, outTime, toastMessage ->
+                        viewModel.updateDayInOutTime(
+                            workerId = workerId,
+                            monthKey = monthKey,
+                            dayNumber = dayNumber,
+                            inTime = inTime,
+                            outTime = outTime,
+                            toastMessage = toastMessage
+                        )
+                    },
                     modifier = Modifier.padding(innerPadding)
                 )
             } else if (state.showReportScreen) {

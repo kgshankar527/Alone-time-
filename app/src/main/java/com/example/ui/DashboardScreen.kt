@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
@@ -133,7 +134,8 @@ fun DashboardScreen(
     modifier: Modifier = Modifier,
     isHomeScreen: Boolean = true,
     onSelectMonth: (String) -> Unit = {},
-    @Suppress("UNUSED_PARAMETER") onToggleSalaryPaid: (String) -> Unit = {}
+    @Suppress("UNUSED_PARAMETER") onToggleSalaryPaid: (String) -> Unit = {},
+    onOpenInOut: () -> Unit = {}
 ) {
     if (!isHomeScreen) {
         BackHandler(onBack = onBack)
@@ -610,6 +612,85 @@ fun DashboardScreen(
                                     gradient = listOf(BrandRose, Color(0xFF9333EA)),
                                     onClick = onExportPdf,
                                     modifier = Modifier.weight(1f).testTag("dash_export_pdf_btn")
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Dedicated Daily In / Out Time (IST) Quick Launch Bar (above Calendar)
+                    Surface(
+                        color = Color.Transparent,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(0.9.dp, Color(0xFF7DD3FC).copy(alpha = 0.55f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp)
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        Color(0xFF0284C7).copy(alpha = 0.42f),
+                                        Color(0xFF0D9488).copy(alpha = 0.42f)
+                                    )
+                                )
+                            )
+                            .clickable(onClick = onOpenInOut)
+                            .testTag("dash_open_inout_btn")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 13.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White.copy(alpha = 0.20f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.AccessTime,
+                                        contentDescription = "Daily In/Out Time",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                Column {
+                                    Text(
+                                        text = "Daily In / Out Time",
+                                        color = Color.White,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                    Text(
+                                        text = "Indian Standard Time • 12H / 24H",
+                                        color = Color(0xFFBAE6FD),
+                                        fontSize = 9.5.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+                            Surface(
+                                color = Color.White.copy(alpha = 0.22f),
+                                shape = CircleShape
+                            ) {
+                                Text(
+                                    text = "OPEN →",
+                                    color = Color.White,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 0.4.sp,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                                 )
                             }
                         }

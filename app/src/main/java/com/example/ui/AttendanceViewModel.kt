@@ -47,6 +47,7 @@ data class AttendanceUiState(
     val prunedCount: Int = 0,
     val showReportScreen: Boolean = false,
     val showSettingsScreen: Boolean = false,
+    val showInOutScreen: Boolean = false,
     val showDashboardScreen: Boolean = true,
     val returnToDashboard: Boolean = true,
     val isSynced: Boolean = false,
@@ -289,9 +290,10 @@ class AttendanceViewModel(
     fun openReportScreen() {
         _uiState.update {
             it.copy(
-                returnToDashboard = it.showDashboardScreen || (it.returnToDashboard && (it.showSettingsScreen || it.showReportScreen)),
+                returnToDashboard = it.showDashboardScreen || (it.returnToDashboard && (it.showSettingsScreen || it.showReportScreen || it.showInOutScreen)),
                 showReportScreen = true,
                 showSettingsScreen = false,
+                showInOutScreen = false,
                 showDashboardScreen = false
             )
         }
@@ -309,9 +311,10 @@ class AttendanceViewModel(
     fun openSettingsScreen() {
         _uiState.update {
             it.copy(
-                returnToDashboard = it.showDashboardScreen || (it.returnToDashboard && (it.showSettingsScreen || it.showReportScreen)),
+                returnToDashboard = it.showDashboardScreen || (it.returnToDashboard && (it.showSettingsScreen || it.showReportScreen || it.showInOutScreen)),
                 showSettingsScreen = true,
                 showReportScreen = false,
+                showInOutScreen = false,
                 showDashboardScreen = false
             )
         }
@@ -326,12 +329,34 @@ class AttendanceViewModel(
         }
     }
 
+    fun openInOutScreen() {
+        _uiState.update {
+            it.copy(
+                returnToDashboard = it.showDashboardScreen || (it.returnToDashboard && (it.showSettingsScreen || it.showReportScreen || it.showInOutScreen)),
+                showInOutScreen = true,
+                showReportScreen = false,
+                showSettingsScreen = false,
+                showDashboardScreen = false
+            )
+        }
+    }
+
+    fun closeInOutScreen() {
+        _uiState.update {
+            it.copy(
+                showInOutScreen = false,
+                showDashboardScreen = it.returnToDashboard
+            )
+        }
+    }
+
     fun openDashboardScreen() {
         _uiState.update {
             it.copy(
                 showDashboardScreen = true,
                 showReportScreen = false,
                 showSettingsScreen = false,
+                showInOutScreen = false,
                 returnToDashboard = true
             )
         }
@@ -341,6 +366,7 @@ class AttendanceViewModel(
         _uiState.update {
             it.copy(
                 showDashboardScreen = false,
+                showInOutScreen = false,
                 returnToDashboard = false
             )
         }
@@ -647,6 +673,63 @@ class AttendanceViewModel(
                 }
                 .onFailure { e ->
                     _uiState.update { it.copy(errorMessage = "Could not update payment status: ${e.localizedMessage}") }
+                }
+        }
+    }
+
+    fun updateDayInOutTime(
+        workerId: String,
+        monthKey: String,
+        dayNumber: Int,
+        inTime: String,
+        outTime: String,
+        toastMessage: String? = null
+    ) {
+        if (!AttendanceCalculations.isValidMonthKey(monthKey) || dayNumber !in 1..31) return
+        val state = _uiState.value
+        val recId = AttendanceCalculations.recordId(workerId, monthKey)
+        val base = state.records.firstOrNull { it.id == recId } ?: AttendanceRecord(
+            id = recId,
+            userId = currentUserId,
+            workerId = workerId,
+            month = monthKey
+        )
+        val existingEntry = DayAttendance.fromMap(base.days[dayNumber.toString()])
+        val nextEntry = existingEntry.copy(
+            inTime = inTime.trim().take(8),
+            outTime = outTime.trim().take(8)
+        )
+        val newDays = base.days.toMutableMap()
+        if (nextEntry.isEmpty()) {
+            newDays.remove(dayNumber.toString())
+        } else {
+            newDays[dayNumber.toString()] = nextEntry.toFieldMap()
+        }
+        val updated = base.copy(days = newDays)
+        _uiState.update { current ->
+            val exists = current.records.any { it.id == updated.id }
+            val newList = if (exists) {
+                current.records.map { if (it.id == updated.id) updated else it }
+            } else {
+                current.records + updated
+            }
+            current.copy(
+                records = newList,
+                statusMessage = toastMessage ?: current.statusMessage
+            )
+        }
+        viewModelScope.launch {
+            if (isGuestMode || repository == null) {
+                saveGuestSnapshotAsync()
+                return@launch
+            }
+            repository.saveRecord(updated)
+                .onSuccess {
+                    markAutoSaved()
+                    scheduleDriveAutoBackupIfEnabled()
+                }
+                .onFailure { e ->
+                    _uiState.update { it.copy(errorMessage = "Could not save In/Out time: ${e.localizedMessage}") }
                 }
         }
     }
@@ -1001,7 +1084,14 @@ class AttendanceViewModel(
                 if (!AttendanceCalculations.isValidMonthKey(month)) return@forEach
                 val dayMap = mutableMapOf<String, Map<String, String>>()
                 ir.rows.forEachIndexed { idx, row ->
-                    val entry = DayAttendance(row.st, row.at, row.upad, row.sign)
+                    val entry = DayAttendance(
+                        status = row.st,
+                        allTime = row.at,
+                        upad = row.upad,
+                        sign = row.sign,
+                        inTime = row.inTime,
+                        outTime = row.outTime
+                    )
                     if (!entry.isEmpty() && idx in 0..30) {
                         dayMap[(idx + 1).toString()] = entry.toFieldMap()
                     }

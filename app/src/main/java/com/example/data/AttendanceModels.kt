@@ -68,17 +68,22 @@ data class DayAttendance(
     val status: String = "",
     val allTime: String = "",
     val upad: String = "",
-    val sign: String = ""
+    val sign: String = "",
+    val inTime: String = "",
+    val outTime: String = ""
 ) {
-    fun toFieldMap(): Map<String, String> = mapOf(
-        "st" to status.take(4),
-        "at" to allTime.take(12),
-        "upad" to upad.take(14),
-        "sign" to sign.take(40)
-    )
+    fun toFieldMap(): Map<String, String> = buildMap {
+        put("st", status.take(4))
+        put("at", allTime.take(12))
+        put("upad", upad.take(14))
+        put("sign", sign.take(40))
+        if (inTime.isNotBlank()) put("in", inTime.take(8))
+        if (outTime.isNotBlank()) put("out", outTime.take(8))
+    }
 
     fun isEmpty(): Boolean =
-        status.isBlank() && allTime.isBlank() && upad.isBlank() && sign.isBlank()
+        status.isBlank() && allTime.isBlank() && upad.isBlank() && sign.isBlank() &&
+            inTime.isBlank() && outTime.isBlank()
 
     companion object {
         fun fromMap(map: Map<String, String>?): DayAttendance {
@@ -87,7 +92,9 @@ data class DayAttendance(
                 status = map["st"].orEmpty(),
                 allTime = map["at"].orEmpty(),
                 upad = map["upad"].orEmpty(),
-                sign = map["sign"].orEmpty()
+                sign = map["sign"].orEmpty(),
+                inTime = map["in"].orEmpty(),
+                outTime = map["out"].orEmpty()
             )
         }
     }
@@ -127,7 +134,9 @@ data class BackupDayRow(
     val st: String = "",
     val at: String = "",
     val upad: String = "",
-    val sign: String = ""
+    val sign: String = "",
+    val inTime: String = "",
+    val outTime: String = ""
 )
 
 @JsonClass(generateAdapter = true)
@@ -317,7 +326,14 @@ object AttendanceCalculations {
             val maxDays = daysInMonth(rec.month)
             val rows = (1..maxDays).map { day ->
                 val d = DayAttendance.fromMap(rec.days[day.toString()])
-                BackupDayRow(st = d.status, at = d.allTime, upad = d.upad, sign = d.sign)
+                BackupDayRow(
+                    st = d.status,
+                    at = d.allTime,
+                    upad = d.upad,
+                    sign = d.sign,
+                    inTime = d.inTime,
+                    outTime = d.outTime
+                )
             }
             val rateStr = if (rec.rate > 0.0) formatNumber(rec.rate) else ""
             val otStr = if (rec.useCustomOtRate) formatNumber(rec.otRate) else ""
